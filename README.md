@@ -1,36 +1,95 @@
-# Cloudway
+<div align="center">
 
-**One library for many MEGA accounts, with a video player built for slow cloud
-links.**
+# 🎬 Cloudway
 
-Cloudway connects several MEGA accounts and indexes them into a single
-searchable collection. It streams video and audio in the browser through a
-local disk cache, so playback reads from your own disk instead of waiting on
-MEGA for every second of video. It is read-only by design: it never uploads,
-renames, moves or deletes anything in your cloud storage.
+### One library for all your MEGA accounts, with a video player built for slow cloud links.
 
-> **Set it up:** follow [`SETUP.md`](SETUP.md) for a start-to-end installation
-> guide, including troubleshooting.
+Index several MEGA accounts into one searchable, **read-only** collection and
+stream it in the browser through a local disk cache, so playback reads from your
+own disk instead of waiting on MEGA for every second of video.
+
+<p>
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js_16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white">
+  <img alt="React 19" src="https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white">
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS_4-0F172A?style=for-the-badge&logo=tailwindcss&logoColor=38BDF8">
+</p>
+<p>
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/Python_3.12-3776AB?style=for-the-badge&logo=python&logoColor=white">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white">
+  <img alt="SQLAlchemy 2" src="https://img.shields.io/badge/SQLAlchemy_2-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white">
+</p>
+<p>
+  <img alt="MEGAcmd" src="https://img.shields.io/badge/MEGAcmd-D9272E?style=for-the-badge&logo=mega&logoColor=white">
+  <img alt="FFmpeg" src="https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white">
+  <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white">
+</p>
+<p>
+  <img alt="900 tests passing" src="https://img.shields.io/badge/tests-900_passing-2EA043?style=flat-square">
+  <img alt="strict types" src="https://img.shields.io/badge/types-strict-3178C6?style=flat-square">
+  <img alt="read-only by design" src="https://img.shields.io/badge/cloud_access-read--only-F59E0B?style=flat-square">
+  <img alt="license: none yet" src="https://img.shields.io/badge/license-not_chosen-lightgrey?style=flat-square">
+</p>
+
+[**Screenshots**](#screenshots) ·
+[**Why it exists**](#why-cloudway-exists) ·
+[**Case studies**](#case-studies) ·
+[**Features**](#features) ·
+[**Architecture**](#how-it-works) ·
+[**Quick start**](#getting-started) ·
+[**Docs**](#documentation)
+
+<br>
+
+<img src="docs/images/landing.png" alt="Cloudway landing page: a serif headline lit by a projector beam" width="92%">
+
+</div>
+
+> [!TIP]
+> **New here?** Read [Why Cloudway exists](#why-cloudway-exists) and the three
+> [case studies](#case-studies) first; they explain the interesting engineering
+> in a few minutes. To run it, follow [`SETUP.md`](SETUP.md).
 
 ---
 
-## Contents
+## Screenshots
 
-[Highlights](#highlights) ·
-[Features](#features) ·
-[How it works](#how-it-works) ·
-[Design decisions](#design-decisions) ·
-[Tech stack](#tech-stack) ·
-[Project structure](#project-structure) ·
-[Getting started](#getting-started) ·
-[Configuration](#configuration) ·
-[Operations](#operations) ·
-[Deploying](#deploying) ·
-[API overview](#api-overview) ·
-[Quality](#quality) ·
-[Known limitations](#known-limitations) ·
-[Roadmap](#roadmap) ·
-[Documentation](#documentation)
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/library.png" alt="Library grid with a poster lifting on hover"><br><sub><b>Library.</b> Every account in one searchable collection. Posters lift and catch the lamp on hover.</sub></td>
+    <td width="50%"><img src="docs/images/player.png" alt="Player with an amber played rail and a teal saved-on-disk rule"><br><sub><b>Player.</b> Amber is what you have watched; the teal rule underneath is what is already saved on this computer.</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/dock.png" alt="Video minimised to a corner dock over the library"><br><sub><b>Corner dock.</b> Minimise a video and it keeps playing while you browse. Same picture, never reloaded.</sub></td>
+    <td width="50%"><img src="docs/images/leader-countdown.png" alt="A film-leader countdown shown while the player buffers"><br><sub><b>Honest waiting.</b> When the link is too slow to play through, the wait is a film-leader countdown, not a spinner.</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><img src="docs/images/library-light.png" alt="The light theme, warm paper with burnt orange" width="60%"><br><sub><b>Light theme.</b> Warm paper and burnt orange. The dark theme is the default.</sub></td>
+  </tr>
+</table>
+
+<sub>Screenshots use generated demo data, not real files.</sub>
+
+---
+
+## Why Cloudway exists
+
+Free MEGA accounts are generous with storage and stingy with speed. Three
+things make watching your own files painful:
+
+- 🐌 **MEGA sends about 0.5 to 3 MB/s**, while a 4K film can need over 1.5 MB/s.
+  Streaming straight from MEGA stalls constantly.
+- 🗂️ **Your files are split across accounts**, and there is no single place to
+  search them all.
+- 🔌 **MEGA has no player-friendly API.** The only official route is the
+  command-line tool, MEGAcmd, which was never meant to feed a browser.
+
+Cloudway puts one calm, searchable library over all your accounts, and builds
+the playback around a hard fact: **it cannot make MEGA faster, so it makes sure
+you never pay for the same bytes twice, and it tells you honestly how long to
+wait.**
 
 ---
 
@@ -51,6 +110,51 @@ raw numbers are in [`docs/playback-performance.md`](docs/playback-performance.md
 > provider requests, a warm start on opening the player, a smarter fallback)
 > are covered by tests but have not been re-measured against live MEGA yet.
 > See [Known limitations](#known-limitations).
+
+---
+
+## Case studies
+
+Three problems that shaped the project, each with the evidence and the fix.
+(The measurements are in [`docs/playback-performance.md`](docs/playback-performance.md).)
+
+### 1 · "The video took 74 seconds to start"
+
+| | |
+|---|---|
+| **Problem** | Opening a 3 GB MP4 ran a full media probe over MEGA's WebDAV before anything played. The viewer stared at a spinner for **74 seconds**. |
+| **Why** | The probe has to read scattered parts of the file, and every read pays MEGA's slow, high-latency delivery. |
+| **Idea** | "Can we start playing?" and "tell me everything about this file" are different questions. Only the first one blocks the viewer. |
+| **Fix** | A **64 KiB header read** checks the container's magic bytes, so playback starts on a provisional descriptor. The slow full probe runs in the background, and the player picks it up on its next poll. |
+| **Result** | **74.0 s → 3.74 s** on a cold file, and **17 ms** once the details are known. |
+
+<br>
+
+### 2 · "The provider is slower than the video"
+
+| | |
+|---|---|
+| **Problem** | A 3 GB film that runs 32 minutes needs about **1.53 MB/s**. MEGA delivered about **0.5 MB/s**. No amount of buffering at the player can fix a supply that is lower than demand. |
+| **What we measured first** | Eight parallel 1 MiB reads took 16.2 s; one sequential 8 MiB read took 15.7 s. **More connections do not help**, so the ceiling is MEGA's, not ours. |
+| **Fix** | Stop fighting the ceiling and never pay it twice. One sequential background download per file fills a **chunked disk cache**, and the browser reads from disk. Seeking re-aims the download, and it fills in the part behind you so seeking back is instant. When the speed cannot sustain the video, the player works out the wait and shows it as a live countdown. |
+| **A bug the tests caught** | The first wait estimate was **151% off**. It averaged per-sample *rates*, and the fast samples drowned out the slow one that held most of the time. The fix is a ratio of time-decayed sums (total bytes over total seconds), checked against a byte-by-byte simulation over 500 random layouts. |
+| **Result** | Cached playback runs at **82 MiB/s** instead of MEGA's ~1.4, with bytes **identical** to a direct MEGA read (SHA-256). If MEGA stops sending because the account's quota ran out, the player says so instead of counting down forever. |
+
+<br>
+
+### 3 · "A few viewers could freeze the whole API"
+
+| | |
+|---|---|
+| **Problem** | Every request borrowed a database connection and kept it until the *response body finished*. For a stream, download or live conversion, that is minutes or hours. SQLAlchemy's default pool holds 15 connections, so about **15 people watching at once would block sign-in, the library and progress saving for everyone**. |
+| **Why it was invisible** | The tests ran on in-memory SQLite, which has no connection pool to exhaust. It surfaced in a design review, not a failing test. |
+| **Fix** | Make the request's database session close **when the endpoint returns, before the body is sent**. Background tasks open their own short-lived sessions instead. Pool size and timeouts became settings, and `cloudway_db_connections_in_use` became a metric. |
+| **Proof** | A regression test counts open sessions *while a stream is being sent*. It fails with the old behaviour (1 open) and passes after the fix (0 open); I confirmed that by temporarily reverting the fix. |
+| **Result** | Long streams no longer hold database resources, so viewer count stops being limited by the pool. |
+
+> [!NOTE]
+> A pattern runs through all three: **measure before designing, make the
+> failure visible to the user, and write the test that fails without the fix.**
 
 ---
 
@@ -319,6 +423,14 @@ evidence in [`docs/`](docs) and the [ADRs](docs/adr).
 
 | Layer | Technology |
 |---|---|
+| **Web app** | <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js_16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white"> <img alt="React 19" src="https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB"> <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white"> <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS_4-0F172A?style=for-the-badge&logo=tailwindcss&logoColor=38BDF8"> <img alt="TanStack Query" src="https://img.shields.io/badge/TanStack_Query-FF4154?style=for-the-badge&logo=reactquery&logoColor=white"> |
+| **API** | <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white"> <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white"> <img alt="Pydantic" src="https://img.shields.io/badge/Pydantic-E92063?style=for-the-badge&logo=pydantic&logoColor=white"> <img alt="SQLAlchemy 2" src="https://img.shields.io/badge/SQLAlchemy_2-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white"> <img alt="Alembic" src="https://img.shields.io/badge/Alembic-6BA81E?style=for-the-badge&logo=python&logoColor=white"> |
+| **Data** | <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white"> (asyncpg for the app, psycopg for migrations) |
+| **MEGA bridge** | <img alt="Debian 12" src="https://img.shields.io/badge/Debian_12-A81D33?style=for-the-badge&logo=debian&logoColor=white"> <img alt="MEGAcmd" src="https://img.shields.io/badge/MEGAcmd-D9272E?style=for-the-badge&logo=mega&logoColor=white"> <img alt="FFmpeg" src="https://img.shields.io/badge/FFmpeg-007808?style=for-the-badge&logo=ffmpeg&logoColor=white"> <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white"> |
+| **Security** | Argon2id (pwdlib) · AES-GCM (cryptography) · CSRF double-submit tokens |
+| **Quality** | <img alt="Vitest" src="https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white"> <img alt="pytest" src="https://img.shields.io/badge/pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white"> <img alt="Ruff" src="https://img.shields.io/badge/Ruff-D7FF64?style=for-the-badge&logo=ruff&logoColor=261230"> <img alt="ESLint" src="https://img.shields.io/badge/ESLint-4B32C3?style=for-the-badge&logo=eslint&logoColor=white"> <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white"> · mypy strict · pinned lockfiles |
+
+---|---|
 | Web app | Next.js 16, React 19, TypeScript (strict), Tailwind CSS 4, TanStack Query 5 |
 | API | FastAPI, Pydantic Settings, SQLAlchemy 2 (async), Alembic, httpx |
 | Data | PostgreSQL (asyncpg for the app, psycopg for migrations) |
