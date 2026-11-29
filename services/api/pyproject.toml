@@ -25,7 +25,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "aiosqlite>=0.21,<1",
-  "mypy>=1.17,<2",
+  "mypy>=1.17,<3",
   "openpyxl>=3.1.5,<4",
   "pre-commit>=4.2,<5",
   "pytest>=8.4,<9",
