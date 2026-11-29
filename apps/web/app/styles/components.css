@@ -1,0 +1,953 @@
+/* ----------------------------- surfaces -----------------------------
+   Hairline borders and small radii: the interface reads as printed and exact.
+   A one-pixel highlight on the top edge is the only "depth" on resting
+   surfaces; shadows are reserved for things that float.
+--------------------------------------------------------------------------- */
+
+.panel,
+.glass-panel,
+.surface-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
+}
+
+.interactive-card {
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease,
+    transform var(--dur-base) var(--ease-cine), box-shadow var(--dur-base) ease;
+}
+
+.interactive-card:hover {
+  border-color: color-mix(in srgb, var(--lamp) 45%, var(--line-strong));
+  background: var(--surface-2);
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.ambient-orb {
+  display: none;
+}
+
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, var(--line-strong), var(--line) 60%, transparent);
+}
+
+/* The clapperboard voice: a lamp-coloured dash, then the label. */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.eyebrow::before {
+  content: "";
+  width: 1.5rem;
+  height: 1px;
+  background: var(--lamp);
+}
+
+/* ----------------------------- buttons ----------------------------- */
+
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.btn-danger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 1.05rem;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-cine),
+    box-shadow var(--dur-base) ease, opacity var(--dur-fast) ease;
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, var(--lamp-2), var(--accent));
+  color: var(--accent-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="light"] .btn-primary {
+  background: linear-gradient(180deg, var(--lamp), var(--accent));
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), var(--glow);
+}
+
+.btn-secondary {
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--lamp) 60%, var(--line-strong));
+  background: var(--accent-soft);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--muted-strong);
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.btn-danger {
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--danger);
+}
+
+.btn-danger:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+/* Press depth: a control should feel like it takes the press. */
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.btn-ghost:active:not(:disabled),
+.btn-danger:active:not(:disabled),
+.rail-arrow:active:not(:disabled),
+.segment button:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: var(--dur-instant);
+}
+
+.btn-primary:disabled,
+.btn-secondary:disabled,
+.btn-ghost:disabled,
+.btn-danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-icon {
+  display: grid;
+  place-items: center;
+  height: 2.5rem;
+  width: 2.5rem;
+  padding: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted-strong);
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-cine);
+}
+
+.btn-icon:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.btn-icon:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+/* ----------------------------- forms ----------------------------- */
+
+.field-control {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--canvas) 70%, var(--surface));
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-base) ease,
+    background-color var(--dur-fast) ease;
+}
+
+.field-control:hover:not(:disabled) {
+  border-color: var(--faint);
+}
+
+.field-control:focus {
+  outline: none;
+  border-color: var(--lamp);
+  box-shadow: 0 0 0 3px var(--ring);
+  background: var(--surface);
+}
+
+.field-control::placeholder {
+  color: var(--faint);
+}
+
+.field-control:disabled {
+  background: var(--surface-2);
+  opacity: 0.7;
+}
+
+.field-control-icon {
+  padding-left: 2.6rem;
+}
+
+.field-control:-webkit-autofill,
+.field-control:-webkit-autofill:hover,
+.field-control:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 100px var(--surface) inset;
+}
+
+.field-control option {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.field-label {
+  display: block;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.field-label .field-control {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.checkbox {
+  height: 1.15rem;
+  width: 1.15rem;
+  flex-shrink: 0;
+  accent-color: var(--lamp);
+  cursor: pointer;
+}
+
+/* ----------------------------- status ----------------------------- */
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-strong);
+}
+
+.status-dot {
+  position: relative;
+  height: 0.4rem;
+  width: 0.4rem;
+  border-radius: 999px;
+  background: var(--success);
+  --dot-glow: color-mix(in srgb, var(--success) 65%, transparent);
+  animation: lamp-breathe 2.6s ease-out infinite;
+}
+
+.status-dot[data-state="degraded"] {
+  background: var(--warning);
+  --dot-glow: color-mix(in srgb, var(--warning) 65%, transparent);
+}
+
+.status-dot[data-state="error"],
+.status-dot[data-state="disabled"] {
+  background: var(--danger);
+  box-shadow: none;
+  animation: none;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  background: transparent;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-strong);
+  max-width: 100%;
+}
+
+.error-banner {
+  padding: 0.8rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 60%, transparent);
+  border-left-width: 3px;
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.875rem;
+  font-weight: 550;
+  animation: rise-in var(--dur-base) var(--ease-cine) both;
+}
+
+.notice-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--line-strong);
+  border-left-width: 3px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  font-size: 0.875rem;
+  color: var(--muted-strong);
+  animation: rise-in var(--dur-base) var(--ease-cine) both;
+}
+
+.notice-banner[data-tone="success"] {
+  border-color: color-mix(in srgb, var(--success) 60%, transparent);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.notice-banner[data-tone="warning"] {
+  border-color: color-mix(in srgb, var(--warning) 60%, transparent);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+/* ----------------------------- theme toggle ----------------------------- */
+
+.theme-toggle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 2.5rem;
+  width: 2.5rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted-strong);
+  overflow: hidden;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--lamp);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.theme-toggle svg {
+  position: absolute;
+  transition: transform var(--dur-slow) var(--ease-cine), opacity var(--dur-base) ease;
+}
+
+.theme-toggle .icon-sun {
+  transform: rotate(0deg) scale(1);
+  opacity: 1;
+}
+
+.theme-toggle .icon-moon {
+  transform: rotate(-90deg) scale(0.4);
+  opacity: 0;
+}
+
+[data-theme="dark"] .theme-toggle .icon-sun {
+  transform: rotate(90deg) scale(0.4);
+  opacity: 0;
+}
+
+[data-theme="dark"] .theme-toggle .icon-moon {
+  transform: rotate(0deg) scale(1);
+  opacity: 1;
+}
+
+/* ----------------------------- navigation ----------------------------- */
+
+.nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.6rem;
+  padding: 0 0.75rem 0 0.9rem;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease,
+    padding var(--dur-base) var(--ease-cine);
+}
+
+.nav-link:hover {
+  color: var(--ink);
+  padding-left: 1.1rem;
+}
+
+.nav-link[aria-current="page"] {
+  background: linear-gradient(90deg, var(--accent-soft), transparent 90%);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* The lamp: a lit bar that slides in beside the current page. */
+.nav-link[aria-current="page"]::before {
+  position: absolute;
+  left: 0;
+  content: "";
+  height: 1.25rem;
+  width: 2px;
+  border-radius: 999px;
+  background: var(--lamp);
+  box-shadow: 0 0 10px var(--lamp);
+  animation: nav-mark var(--dur-slow) var(--ease-cine) both;
+}
+
+.nav-link[aria-current="page"] svg {
+  color: var(--lamp);
+}
+
+.tab-link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 3.6rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  transition: color var(--dur-fast) ease;
+}
+
+.tab-link[aria-current="page"] {
+  color: var(--ink);
+}
+
+.tab-link[aria-current="page"] svg {
+  color: var(--lamp);
+}
+
+.tab-link[aria-current="page"]::before {
+  position: absolute;
+  top: 0;
+  content: "";
+  height: 2px;
+  width: 1.8rem;
+  border-radius: 999px;
+  background: var(--lamp);
+  box-shadow: 0 0 10px var(--lamp);
+  animation: nav-mark var(--dur-slow) var(--ease-cine) both;
+}
+
+/* ----------------------------- segmented control ----------------------------- */
+
+.segment {
+  display: inline-flex;
+  padding: 0.2rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: transparent;
+  gap: 0.15rem;
+}
+
+.segment button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease,
+    transform var(--dur-fast) var(--ease-cine);
+}
+
+.segment button:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.segment button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--lamp-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lamp) 45%, transparent);
+}
+
+[data-theme="light"] .segment button[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+/* ----------------------------- data rows ----------------------------- */
+
+.row {
+  transition: background-color var(--dur-fast) ease;
+}
+
+.row:hover {
+  background: var(--surface-2);
+}
+
+.table-head {
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ----------------------------- library rails -----------------------------
+   Horizontal rows instead of a wrapping grid. Each rail scrolls on its own,
+   snaps to tiles, and hides its scrollbar in favour of the arrow buttons.
+--------------------------------------------------------------------------- */
+
+.rail {
+  animation: rise-in var(--dur-slow) var(--ease-cine) both;
+}
+
+.rail-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.rail-arrow {
+  display: grid;
+  place-items: center;
+  height: 2rem;
+  width: 2rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted-strong);
+  transition: background var(--dur-fast) ease, color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-cine);
+}
+
+.rail-arrow:hover:not(:disabled) {
+  border-color: var(--lamp);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.rail-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Edge fades hint that a rail continues past the viewport. */
+.rail-viewport {
+  position: relative;
+}
+
+.rail-viewport::before,
+.rail-viewport::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 3rem;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.rail-viewport::before {
+  left: 0;
+  background: linear-gradient(to right, var(--canvas-subtle), transparent);
+}
+
+.rail-viewport::after {
+  right: 0;
+  background: linear-gradient(to left, var(--canvas-subtle), transparent);
+}
+
+.rail-viewport[data-start]::before,
+.rail-viewport[data-end]::after {
+  opacity: 1;
+}
+
+.rail-track {
+  display: flex;
+  gap: 0.85rem;
+  padding: 0.5rem 0 0.75rem;
+  overflow-x: auto;
+  scroll-behavior: smooth;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.rail-track::-webkit-scrollbar {
+  display: none;
+}
+
+/* While panning, snap and smooth scrolling would fight the pointer. */
+.rail-track[data-dragging] {
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+  cursor: grabbing;
+  user-select: none;
+}
+
+.rail-item {
+  flex: 0 0 auto;
+  /* Never wider than the screen: on a narrow phone a tile still leaves the
+     next one peeking, which is what makes a rail readable as scrollable. */
+  width: min(15rem, 72vw);
+  scroll-snap-align: start;
+  animation: rise-in var(--dur-slow) var(--ease-cine) both;
+}
+
+@media (min-width: 768px) {
+  .rail-item {
+    width: 17rem;
+  }
+}
+
+/* Touch devices scroll rails directly and never hover, so the arrows and the
+   hover-only affordances are dead weight there. */
+@media (hover: none) {
+  .rail-arrow {
+    display: none;
+  }
+
+  .card-scrim,
+  .card-play {
+    opacity: 1;
+  }
+
+  .card-play {
+    height: 2.25rem;
+    width: 2.25rem;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* ----------------------------- poster cards -----------------------------
+   A tile is a poster in a frame. On hover it lifts, the border catches the
+   lamp, and a sheen crosses the picture once, as if the light moved.
+--------------------------------------------------------------------------- */
+
+.card-tile {
+  min-width: 0;
+}
+
+.card-surface {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  transition: transform var(--dur-slow) var(--ease-cine), border-color var(--dur-fast) ease,
+    box-shadow var(--dur-slow) ease;
+}
+
+.card-surface:hover:not(:disabled),
+.card-surface:focus-visible {
+  border-color: color-mix(in srgb, var(--lamp) 70%, var(--line-strong));
+  transform: translateY(-4px) scale(1.012);
+  box-shadow: var(--shadow-lg), 0 0 0 1px color-mix(in srgb, var(--lamp) 30%, transparent),
+    0 12px 36px -12px color-mix(in srgb, var(--lamp) 40%, transparent);
+}
+
+/* One sheen per hover. translateX only, so it stays on the compositor. */
+.card-surface::after {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  content: "";
+  pointer-events: none;
+  transform: translateX(-120%) skewX(-18deg);
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 236, 210, 0.16) 50%, transparent 65%);
+}
+
+.card-surface:hover::after,
+.card-surface:focus-visible::after {
+  transform: translateX(120%) skewX(-18deg);
+  transition: transform 900ms var(--ease-cine);
+}
+
+.card-image,
+.card-preview {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+.card-image {
+  opacity: 0;
+  transition: opacity var(--dur-slow) ease, transform 1200ms var(--ease-cine);
+}
+
+.card-image.is-loaded {
+  opacity: 1;
+}
+
+.card-surface:hover .card-image.is-loaded {
+  transform: scale(1.05);
+}
+
+/* The still stays mounted underneath so the swap to video never flashes. */
+.card-preview {
+  z-index: 1;
+  animation: fade-in var(--dur-slow) ease both;
+}
+
+.card-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(to top, rgba(4, 9, 11, 0.78), rgba(4, 9, 11, 0.1) 55%, transparent);
+  opacity: 0;
+  transition: opacity var(--dur-base) ease;
+}
+
+.card-surface:hover .card-scrim,
+.card-surface:focus-visible .card-scrim {
+  opacity: 1;
+}
+
+.card-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  height: 2.9rem;
+  width: 2.9rem;
+  padding-left: 0.15rem;
+  border-radius: 999px;
+  background: var(--lamp);
+  color: var(--accent-ink);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--lamp) 60%, transparent), 0 8px 24px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.7);
+  transition: opacity var(--dur-base) ease, transform var(--dur-slow) var(--ease-spring);
+}
+
+.card-surface:hover .card-play,
+.card-surface:focus-visible .card-play {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+  animation: play-ring 1.8s ease-out 400ms infinite;
+}
+
+.card-tile[data-previewing] .card-play {
+  opacity: 0;
+}
+
+.card-size {
+  position: absolute;
+  right: 0.45rem;
+  bottom: 0.45rem;
+  z-index: 3;
+  padding: 0.12rem 0.4rem;
+  border-radius: var(--radius-xs);
+  background: rgba(4, 9, 11, 0.8);
+  color: #f3ebdc;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.card-meta {
+  padding: 0.65rem 0.15rem 0;
+}
+
+.card-name {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.card-account {
+  margin-top: 0.25rem;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ----------------------------- grid tiles ----------------------------- */
+
+.tile {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color var(--dur-fast) ease, transform var(--dur-base) var(--ease-cine),
+    box-shadow var(--dur-base) ease;
+}
+
+.tile:hover {
+  border-color: color-mix(in srgb, var(--lamp) 45%, var(--line-strong));
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.tile-surface {
+  background: var(--surface-2);
+}
+
+.tile-image {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  opacity: 0;
+  animation: fade-in var(--dur-slow) ease forwards;
+  transition: transform 1200ms var(--ease-cine);
+}
+
+.tile:hover .tile-image {
+  transform: scale(1.05);
+}
+
+.tile-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  gap: 0.3rem;
+  background: var(--surface-2);
+  color: var(--faint);
+}
+
+.tile-fallback-folder {
+  color: var(--muted-strong);
+}
+
+.tile-ext {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.5625rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+}
+
+.tile-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.tile-play::before {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: rgba(4, 9, 11, 0.45);
+}
+
+.tile-play svg {
+  position: relative;
+  height: 2.5rem;
+  width: 2.5rem;
+  padding: 0.62rem;
+  border-radius: 999px;
+  background: var(--lamp);
+  color: var(--accent-ink);
+  transform: scale(0.8);
+  transition: transform var(--dur-slow) var(--ease-spring);
+}
+
+.tile:hover .tile-play,
+.tile-surface:focus-visible .tile-play {
+  opacity: 1;
+}
+
+.tile:hover .tile-play svg {
+  transform: scale(1);
+}
+
+.tile-badge,
+.tile-size {
+  position: absolute;
+  bottom: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.4rem;
+  border-radius: var(--radius-xs);
+  background: rgba(4, 9, 11, 0.8);
+  color: #f3ebdc;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.625rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.tile-badge {
+  left: 0.4rem;
+}
+
+/* Files whose account lost its session stay visible but read as inert, so the
+   library still shows what exists without implying it can be played. */
+.tile[data-unavailable] .tile-surface {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.tile[data-unavailable]:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.tile-size {
+  right: 0.4rem;
+}

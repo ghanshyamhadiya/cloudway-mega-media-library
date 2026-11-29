@@ -1,0 +1,33 @@
+{
+  "name": "multi-cloud-workspace",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm start",
+    "dev:web": "npm run dev --workspace=@multi/web",
+    "start": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-all.ps1",
+    "setup:dev": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/setup-dev.ps1",
+    "dev:api": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-api.ps1",
+    "dev:all": "concurrently --names API,WEB --prefix-colors blue,green \"npm run dev:api\" \"npm run dev:web\"",
+    "mega:up": "docker compose up -d --build mega",
+    "mega:down": "docker compose stop mega",
+    "mega:logs": "docker compose logs -f mega",
+    "lint": "npm run lint --workspace=@multi/web",
+    "typecheck": "npm run typecheck --workspace=@multi/web",
+    "test": "npm run test --workspace=@multi/web",
+    "build": "npm run build --workspace=@multi/web",
+    "api:test": "cd services/api && .venv\\Scripts\\python.exe -m pytest",
+    "api:lint": "cd services/api && .venv\\Scripts\\python.exe -m ruff check .",
+    "api:typecheck": "cd services/api && .venv\\Scripts\\python.exe -m mypy app",
+    "library:export": "cd services/api && .venv\\Scripts\\python.exe -m app.services.library_export"
+  },
+  "engines": {
+    "node": ">=22 <25",
+    "npm": ">=10"
+  },
+  "devDependencies": {
+    "concurrently": "9.2.4"
+  }
+}

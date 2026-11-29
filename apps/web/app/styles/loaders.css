@@ -1,0 +1,239 @@
+/* ----------------------------- loaders -----------------------------
+   One family, five jobs, so a glance at a loader tells you what is happening:
+
+   - .skeleton*   Content is on its way. Dark film frames with crop marks, and
+                  a lamp passing across them. Never a grey flicker.
+   - .reel        An action is running. A ring of sprocket teeth that
+                  ratchets round one step at a time, like film advancing.
+   - .feed-line   Results are being replaced. Film feeding across the top.
+   - .card-surface (see components.css) Poster arriving: the same lamp sweep.
+   - .boot / .player-leader  The two long, deliberate waits (motion.css,
+                  player.css).
+
+   Only transform and opacity animate. Reduced motion collapses all of it to a
+   still, readable placeholder.
+--------------------------------------------------------------------------- */
+
+/* ----------------------------- skeletons ----------------------------- */
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--surface-3) 62%, var(--surface-2));
+  animation: skeleton-breathe 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 140ms);
+}
+
+/* The lamp: a soft diagonal band of warm light that crosses once per cycle.
+   transform only, so it stays on the compositor. */
+.skeleton::after {
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  content: "";
+  transform: translateX(-130%) skewX(-18deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--lamp) 13%, transparent) 45%,
+    color-mix(in srgb, var(--lamp-2) 20%, transparent) 55%,
+    transparent
+  );
+  animation: skeleton-sweep 2s var(--ease-standard) infinite;
+  animation-delay: calc(var(--i, 0) * 140ms);
+}
+
+/* Paper has less natural contrast than the dark stage, so its placeholders
+   sit a step deeper. */
+[data-theme="light"] .skeleton {
+  background: color-mix(in srgb, var(--line-strong) 72%, var(--surface-3));
+}
+
+[data-theme="light"] .skeleton-frame { border-color: var(--line-strong); }
+
+@keyframes skeleton-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.78; }
+}
+
+@keyframes skeleton-sweep {
+  0% { transform: translateX(-130%) skewX(-18deg); }
+  60%, 100% { transform: translateX(300%) skewX(-18deg); }
+}
+
+/* A poster frame: same 16:9 box as a real tile, with crop marks in its
+   corners like a camera's viewfinder, so the page does not jump on arrival. */
+.skeleton-frame {
+  display: block;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.skeleton-frame::before {
+  --mark: color-mix(in srgb, var(--ink) 28%, transparent);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: "";
+  background:
+    linear-gradient(var(--mark), var(--mark)) top 10px left 10px / 14px 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) top 10px left 10px / 1px 14px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) top 10px right 10px / 14px 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) top 10px right 10px / 1px 14px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) bottom 10px left 10px / 14px 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) bottom 10px left 10px / 1px 14px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) bottom 10px right 10px / 14px 1px no-repeat,
+    linear-gradient(var(--mark), var(--mark)) bottom 10px right 10px / 1px 14px no-repeat;
+  opacity: 0.7;
+  animation: marks-settle 2.6s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 140ms);
+}
+
+/* The corner marks tighten in and out, like a lens finding focus. */
+@keyframes marks-settle {
+  0%, 100% { transform: scale(1); opacity: 0.7; }
+  50% { transform: scale(0.965); opacity: 0.35; }
+}
+
+/* A line of text being "developed": a short bar whose light arrives late, so a
+   stack of lines reads top to bottom rather than all at once. */
+.skeleton-line {
+  display: block;
+  height: 0.7rem;
+  border-radius: 999px;
+}
+
+.skeleton-line + .skeleton-line { margin-top: 0.55rem; }
+
+/* Library tile placeholder: a frame, a title line, a caption line. */
+.library-skeleton-tile {
+  min-width: 0;
+  padding: 8px;
+}
+
+.library-skeleton-tile .skeleton-frame + .skeleton-line { width: 72%; margin-top: 0.8rem; height: 0.8rem; }
+.library-skeleton-tile .skeleton-line + .skeleton-line { width: 38%; }
+
+.is-list .library-skeleton-tile {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 18px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+
+.is-list .library-skeleton-tile .skeleton-frame { grid-row: 1 / span 2; }
+.is-list .library-skeleton-tile .skeleton-frame + .skeleton-line { margin-top: 0; }
+
+@media (max-width: 700px) {
+  .library-skeleton-tile { padding: 3px; }
+  .is-list .library-skeleton-tile { grid-template-columns: 80px minmax(0, 1fr); gap: 0 10px; padding: 8px; }
+}
+
+/* ----------------------------- reel spinner -----------------------------
+   Twelve sprocket teeth whose brightness trails off behind a leading tooth.
+   The ring turns in twelve discrete steps, so it ratchets like film being
+   pulled through a gate instead of gliding like every other spinner.
+--------------------------------------------------------------------------- */
+
+.reel {
+  display: inline-block;
+  flex: none;
+  height: var(--reel-size, 1.1em);
+  width: var(--reel-size, 1.1em);
+  border-radius: 50%;
+  vertical-align: -0.15em;
+  background: conic-gradient(from 0deg, transparent 0deg, currentColor 350deg);
+  -webkit-mask-image: repeating-conic-gradient(#000 0 15deg, transparent 15deg 30deg),
+    radial-gradient(farthest-side, transparent calc(100% - 0.22em), #000 calc(100% - 0.22em));
+  -webkit-mask-composite: source-in;
+  mask-image: repeating-conic-gradient(#000 0 15deg, transparent 15deg 30deg),
+    radial-gradient(farthest-side, transparent calc(100% - 0.22em), #000 calc(100% - 0.22em));
+  mask-composite: intersect;
+  animation: reel-advance 1s steps(12) infinite;
+}
+
+.reel-lg { --reel-size: 2.4rem; }
+.reel-xl { --reel-size: clamp(4.5rem, 14vmin, 7rem); color: var(--lamp-2); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--lamp) 55%, transparent)); }
+
+@keyframes reel-advance {
+  to { transform: rotate(360deg); }
+}
+
+/* ----------------------------- feed line -----------------------------
+   Results are being replaced (a search, a page change). The old results stay
+   visible but recede, and a strip of film feeds across the top of the block.
+--------------------------------------------------------------------------- */
+
+.library-results { position: relative; }
+
+.feed-line {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 2;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  animation: fade-in var(--dur-base) ease both;
+}
+
+.feed-line::after {
+  position: absolute;
+  inset: 0;
+  width: calc(100% + 20px);
+  content: "";
+  background: repeating-linear-gradient(90deg, var(--lamp) 0 9px, transparent 9px 20px);
+  animation: feed-run 600ms linear infinite;
+}
+
+@keyframes feed-run {
+  to { transform: translateX(-20px); }
+}
+
+.library-results .library-collection {
+  transition: opacity var(--dur-base) ease, filter var(--dur-base) ease;
+}
+
+.library-results[aria-busy="true"] .library-collection {
+  opacity: 0.55;
+  filter: saturate(0.6);
+}
+
+/* ----------------------------- poster arriving -----------------------------
+   Until a tile's picture has loaded the frame carries the same lamp sweep as
+   a skeleton. It runs a handful of cycles and stops, so a file with no
+   thumbnail does not shimmer forever.
+--------------------------------------------------------------------------- */
+
+.card-surface::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 55%;
+  content: "";
+  pointer-events: none;
+  transform: translateX(-130%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--lamp) 14%, transparent) 50%, transparent);
+  animation: skeleton-sweep 1.8s var(--ease-standard) 4;
+}
+
+/* ----------------------------- route fallback ----------------------------- */
+
+.route-loading {
+  display: grid;
+  gap: 2.5rem;
+  animation: fade-in var(--dur-base) ease both;
+}
+
+.route-loading-grid {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+}

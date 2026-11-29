@@ -1,0 +1,29 @@
+node_modules/
+.next/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+.DS_Store
+.vscode/
+.idea/
+# Streamed media cache. Holds copies of cloud files; must never be committed.
+.cache/
+# Library exports list account emails and file names.
+exports/
+
+# Local backups and editor-agent config: machine-specific, never shared.
+backups/
+.devin/

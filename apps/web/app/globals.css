@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Cloudway design system
+
+   Import order is the cascade order, so later files win. These sheets are
+   deliberately NOT wrapped in @layer: Tailwind's utilities live in a layer, and
+   unlayered CSS outranks any layer. Component rules such as .player-video's
+   computed width depend on beating utilities like `w-full`, so wrapping them in
+   a layer would silently invert that and break the player and rails.
+--------------------------------------------------------------------------- */
+
+@import "./styles/tokens.css";
+@import "./styles/base.css";
+@import "./styles/components.css";
+@import "./styles/cinema.css";
+@import "./styles/loaders.css";
+@import "./styles/player.css";
+@import "./styles/motion.css";
+@import "./styles/library.css";

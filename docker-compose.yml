@@ -1,0 +1,88 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: multi
+      POSTGRES_USER: multi
+      POSTGRES_PASSWORD: multi_dev_password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U multi -d multi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7.4-alpine
+    command: redis-server --appendonly yes
+    # Loopback only so native development can reach it without exposing Redis
+    # to the network. Redis has no authentication configured here.
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - redis_data:/data
+
+  # MEGAcmd bridge. It accepts MEGA passwords in request bodies and returns
+  # opaque session tokens, so it is bound to loopback only for native
+  # development. Never bind it to 0.0.0.0 or a routable address.
+  mega:
+    build: services/mega
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8100:8100"
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8100/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    volumes:
+      - mega_data:/data
+
+  api:
+    build: services/api
+    env_file: .env
+    environment:
+      MEGA_SERVICE_URL: http://mega:8100
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1"
+    restart: unless-stopped
+    # Lets in-flight streams and fillers stop cleanly on shutdown.
+    stop_grace_period: 30s
+    # The media cache is local disk owned by this one API process (fillers and
+    # cache state live in memory), so the API must run as a single replica.
+    volumes:
+      - media_cache:/data/media-cache
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mega:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:
+  mega_data:
+  media_cache:
