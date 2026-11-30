@@ -173,7 +173,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function WorkspaceLoading({ message }: { message: string }) {
   return (
     <main className="boot" aria-live="polite" aria-busy="true">
-      <span className="boot-glow" aria-hidden="true" />
       <div className="boot-inner">
         <span className="boot-mark">
           <CloudwayMark />

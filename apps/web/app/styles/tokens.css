@@ -1,22 +1,25 @@
 /* ---------------------------------------------------------------------------
-   Cloudway design system: "Projection Room"
+   Cloudway design system: "Calm Slate"
 
-   The app is a screening room, not a dashboard. Two ideas carry everything:
+   Three rules carry everything:
 
-   1. A cinema grade. Shadows are teal-black, light is warm tungsten. One lamp
-      colour (--lamp) is the only accent, and it always means "this is live":
-      the played part of a timeline, the active nav mark, the primary action.
-      Teal (--signal) means "already on this computer".
-   2. Type with a point of view. Instrument Serif for titles and numerals,
-      Geist for interface text, Geist Mono for timecode and labels.
+   1. Flat. No gradients, no glows, no textures. Depth comes from one-pixel
+      borders and a few steps of surface tone, never from shadow or light.
+   2. Quiet. Text is soft off-white (or soft ink), never pure black on pure
+      white. Colours are muted and share one lightness, so nothing shouts.
+      Body text still meets WCAG AA contrast.
+   3. Square. Every corner is 90 degrees. Radius is zero on purpose, so layout
+      reads as a grid and the interface looks built, not poured.
+
+   One accent (plain ink) means "this is yours and live": the played part of a
+   timeline, the current page, the primary action. A second, mid grey means
+   "already saved on this computer". Everything else is neutral.
 
    Scales below are theme-independent; only colour changes between themes.
-   Dark ("house lights down") is the default. Light is warm paper, not white.
 --------------------------------------------------------------------------- */
 
 :root {
-  /* Spacing: a 4px base, so every gap is a multiple and nothing lands on a
-     half pixel at any density. */
+  /* Spacing: a 4px base, so every gap is a multiple. */
   --space-1: 0.25rem;
   --space-2: 0.375rem;
   --space-3: 0.5rem;
@@ -30,161 +33,145 @@
   --space-11: 4rem;
   --space-12: 6rem;
 
-  /* Tighter corners than a typical app: hairlines and small radii read as
-     printed and precise, large radii read as generic. */
-  --radius-xs: 0.25rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.625rem;
-  --radius-xl: 0.75rem;
-  --radius-2xl: 1rem;
-  --radius-pill: 999px;
+  /* Square corners, everywhere. The tokens remain so a single edit here could
+     soften the whole interface, but the value is deliberately zero. */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-pill: 0;
 
-  /* Fluid type: scales with the viewport between 360px and 1400px so a phone
-     and a desktop each get a comfortable measure without breakpoint jumps. */
+  /* Fluid type between 360px and 1400px. */
   --text-xs: clamp(0.6875rem, 0.66rem + 0.12vw, 0.75rem);
   --text-sm: clamp(0.8125rem, 0.79rem + 0.12vw, 0.875rem);
   --text-base: clamp(0.875rem, 0.85rem + 0.14vw, 0.9375rem);
   --text-lg: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
   --text-xl: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
   --text-2xl: clamp(1.375rem, 1.2rem + 0.75vw, 1.875rem);
-  --text-3xl: clamp(1.75rem, 1.4rem + 1.5vw, 2.75rem);
-  --text-4xl: clamp(2.25rem, 1.6rem + 2.8vw, 3.75rem);
-  --text-hero: clamp(2.75rem, 1.2rem + 7vw, 6.5rem);
+  --text-3xl: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem);
+  --text-4xl: clamp(2rem, 1.5rem + 2.2vw, 3rem);
+  --text-hero: clamp(2.5rem, 1.1rem + 5.6vw, 5.25rem);
 
-  --font-serif: var(--font-display), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  /* One typeface family for interface and titles. Titles are set larger and
+     lighter rather than in a second face. Mono is for times and labels. */
+  --font-serif: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
 
-  /* One place to reason about what covers what. */
   --z-base: 1;
   --z-sticky: 20;
   --z-nav: 30;
   --z-overlay: 50;
-  --z-player: 60;
   --z-dock: 55;
+  --z-player: 60;
   --z-toast: 70;
 
-  /* Motion. Durations are paired with a role, not a number picked per site.
-     Exits are quicker than entrances: leaving should never feel slow. */
-  --dur-instant: 90ms;
-  --dur-fast: 160ms;
-  --dur-base: 260ms;
-  --dur-slow: 420ms;
-  --dur-cinematic: 900ms;
+  /* Motion is short and settles without overshoot. Exits are quicker than
+     entrances. Nothing bounces. */
+  --dur-instant: 80ms;
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-slow: 340ms;
+  --dur-cinematic: 520ms;
 
-  --ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
-  --ease-entrance: cubic-bezier(0.22, 0.85, 0.28, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-entrance: cubic-bezier(0.2, 0, 0, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  /* Expo-out: fast start, long soft landing. The signature curve for anything
-     that arrives (curtains, panels, the dock). */
-  --ease-cine: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-curtain: cubic-bezier(0.7, 0, 0.2, 1);
-  /* Spring-like overshoot without a JS animation library. Browsers without
-     linear() fall back to the declared value after it, so pair usages with a
-     cubic-bezier fallback declaration. */
-  --ease-spring: linear(
-    0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%,
-    1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%,
-    0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1
-  );
+  --ease-cine: cubic-bezier(0.2, 0, 0, 1);
+  --ease-curtain: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.2, 0, 0, 1);
 
-  /* Stagger step for lists: eight items maximum, then everything lands at once
-     so a long rail never feels like it is loading in slow motion. */
-  --stagger-step: 55ms;
+  --stagger-step: 40ms;
 }
 
-/* ----------------------------- dark: house lights down ----------------------------- */
+/* ----------------------------- dark ----------------------------- */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --canvas: #070b0d;
-  --canvas-subtle: #0a1013;
-  --surface: #0f171a;
-  --surface-2: #152024;
-  --surface-3: #1d2b30;
+  /* Page is the darkest tone; surfaces step up from it. */
+  --canvas: #141414;
+  --canvas-subtle: #0e0e0e;
+  --surface: #141414;
+  --surface-2: #1a1a1a;
+  --surface-3: #232323;
 
-  --ink: #f3ebdc;
-  --muted-strong: #d3cab8;
-  --muted: #98a3a1;
-  --faint: #63706f;
+  --ink: #e4e4e4;
+  --muted-strong: #c4c4c4;
+  --muted: #8f8f8f;
+  --faint: #808080;
 
-  --line: #1c2a2f;
-  --line-strong: #2d4047;
+  --line: #252525;
+  --line-strong: #373737;
 
-  /* The lamp: the one accent. */
-  --lamp: #ff8a3d;
-  --lamp-2: #ffb454;
-  --lamp-deep: #e8590c;
-  --accent: #ff8a3d;
-  --accent-hover: #ffa05c;
-  --accent-ink: #1c0d02;
-  --accent-soft: rgba(255, 138, 61, 0.12);
+  /* Monochrome: the "accent" is simply the ink colour. Aliased under the
+     older names the markup uses. */
+  --accent: #e4e4e4;
+  --accent-hover: #ffffff;
+  --accent-ink: #0e0e0e;
+  --accent-soft: rgba(255, 255, 255, 0.08);
+  --lamp: var(--accent);
+  --lamp-2: var(--accent);
+  --lamp-deep: var(--accent);
 
-  /* Already on this computer. */
-  --signal: #3fd6c8;
-  --signal-soft: rgba(63, 214, 200, 0.14);
+  /* Already on this computer: a mid grey (shown as a rule, not a fill). */
+  --signal: #8f8f8f;
+  --signal-soft: rgba(255, 255, 255, 0.08);
 
-  --success: #5fd7a0;
-  --success-soft: rgba(95, 215, 160, 0.12);
-  --danger: #ff6a58;
-  --danger-soft: rgba(255, 106, 88, 0.12);
-  --warning: #f2c744;
-  --warning-soft: rgba(242, 199, 68, 0.12);
+  /* Only errors keep a hue; success and warning are told apart by icon and label. */
+  --success: #c4c4c4;
+  --success-soft: rgba(255, 255, 255, 0.08);
+  --danger: #d08b86;
+  --danger-soft: rgba(208, 139, 134, 0.12);
+  --warning: #b0b0b0;
+  --warning-soft: rgba(255, 255, 255, 0.08);
 
-  --ring: rgba(255, 138, 61, 0.32);
-  --glow: 0 0 28px rgba(255, 138, 61, 0.32);
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.65);
-
-  --grain-opacity: 0.05;
-  --grain-blend: overlay;
-  --beam: rgba(255, 178, 96, 0.16);
+  --ring: rgba(255, 255, 255, 0.35);
+  --glow: none;
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.34);
 }
 
-/* ----------------------------- light: warm paper ----------------------------- */
+/* ----------------------------- light ----------------------------- */
 [data-theme="light"] {
   color-scheme: light;
 
-  --canvas: #f6f1e6;
-  --canvas-subtle: #efe8d9;
-  --surface: #fbf8f0;
-  --surface-2: #f2ebdb;
-  --surface-3: #e7dfcb;
+  --canvas: #f5f5f5;
+  --canvas-subtle: #ebebeb;
+  --surface: #f5f5f5;
+  --surface-2: #eeeeee;
+  --surface-3: #e2e2e2;
 
-  --ink: #17120b;
-  --muted-strong: #3c352a;
-  --muted: #6f6757;
-  --faint: #9a917c;
+  --ink: #1a1a1a;
+  --muted-strong: #3d3d3d;
+  --muted: #5c5c5c;
+  --faint: #6b6b6b;
 
-  --line: #e0d7c1;
-  --line-strong: #cbbfa2;
+  --line: #dadada;
+  --line-strong: #c4c4c4;
 
-  --lamp: #d4560f;
-  --lamp-2: #f08a2c;
-  --lamp-deep: #a8420a;
-  --accent: #c2480b;
-  --accent-hover: #a63c08;
-  --accent-ink: #fff6ea;
-  --accent-soft: rgba(194, 72, 11, 0.1);
+  --accent: #1a1a1a;
+  --accent-hover: #000000;
+  --accent-ink: #f5f5f5;
+  --accent-soft: rgba(0, 0, 0, 0.06);
+  --lamp: var(--accent);
+  --lamp-2: var(--accent);
+  --lamp-deep: var(--accent);
 
-  --signal: #0d7d73;
-  --signal-soft: rgba(13, 125, 115, 0.12);
+  --signal: #6b6b6b;
+  --signal-soft: rgba(0, 0, 0, 0.06);
 
-  --success: #17803f;
-  --success-soft: rgba(23, 128, 63, 0.1);
-  --danger: #b42318;
-  --danger-soft: rgba(180, 35, 24, 0.08);
-  --warning: #8f5a00;
-  --warning-soft: rgba(143, 90, 0, 0.1);
+  --success: #3d3d3d;
+  --success-soft: rgba(0, 0, 0, 0.06);
+  --danger: #a8433d;
+  --danger-soft: rgba(168, 67, 61, 0.08);
+  --warning: #5c5c5c;
+  --warning-soft: rgba(0, 0, 0, 0.06);
 
-  --ring: rgba(194, 72, 11, 0.28);
-  --glow: 0 0 24px rgba(212, 86, 15, 0.22);
-  --shadow-sm: 0 1px 2px rgba(60, 40, 10, 0.08);
-  --shadow-md: 0 6px 20px rgba(60, 40, 10, 0.1);
-  --shadow-lg: 0 24px 60px rgba(60, 40, 10, 0.18);
-
-  --grain-opacity: 0.07;
-  --grain-blend: multiply;
-  --beam: rgba(240, 138, 44, 0.2);
+  --ring: rgba(0, 0, 0, 0.35);
+  --glow: none;
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px rgba(40, 50, 48, 0.1);
+  --shadow-lg: 0 16px 40px rgba(40, 50, 48, 0.14);
 }

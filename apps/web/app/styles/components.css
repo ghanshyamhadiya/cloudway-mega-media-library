@@ -1,28 +1,23 @@
 /* ----------------------------- surfaces -----------------------------
-   Hairline borders and small radii: the interface reads as printed and exact.
-   A one-pixel highlight on the top edge is the only "depth" on resting
-   surfaces; shadows are reserved for things that float.
+   A surface is a flat tone with a one-pixel border. There is no shadow and no
+   highlight: hierarchy comes from tone steps (surface, surface-2, surface-3)
+   and from spacing.
 --------------------------------------------------------------------------- */
 
 .panel,
 .glass-panel,
 .surface-card {
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
   background: var(--surface);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 4%, transparent);
 }
 
 .interactive-card {
-  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease,
-    transform var(--dur-base) var(--ease-cine), box-shadow var(--dur-base) ease;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 
 .interactive-card:hover {
-  border-color: color-mix(in srgb, var(--lamp) 45%, var(--line-strong));
+  border-color: var(--line-strong);
   background: var(--surface-2);
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-md);
 }
 
 .ambient-orb {
@@ -31,10 +26,10 @@
 
 .divider {
   height: 1px;
-  background: linear-gradient(90deg, var(--line-strong), var(--line) 60%, transparent);
+  background: var(--line);
 }
 
-/* The clapperboard voice: a lamp-coloured dash, then the label. */
+/* A small mono caption with a short rule, used above section titles. */
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -42,19 +37,22 @@
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.6875rem;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
 .eyebrow::before {
   content: "";
-  width: 1.5rem;
+  width: 1rem;
   height: 1px;
-  background: var(--lamp);
+  background: var(--faint);
 }
 
-/* ----------------------------- buttons ----------------------------- */
+/* ----------------------------- buttons -----------------------------
+   One height (40px), one border, one fill per kind. The primary button is the
+   only filled one on a screen, so the eye always knows where to go.
+--------------------------------------------------------------------------- */
 
 .btn-primary,
 .btn-secondary,
@@ -66,31 +64,23 @@
   justify-content: center;
   gap: 0.5rem;
   min-height: 2.5rem;
-  padding: 0 1.05rem;
-  border-radius: var(--radius-md);
+  padding: 0 1.1rem;
   border: 1px solid transparent;
   font-size: 0.875rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 500;
+  letter-spacing: 0;
   white-space: nowrap;
   transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease,
-    color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-cine),
-    box-shadow var(--dur-base) ease, opacity var(--dur-fast) ease;
+    color var(--dur-fast) ease, opacity var(--dur-fast) ease;
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, var(--lamp-2), var(--accent));
+  background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-[data-theme="light"] .btn-primary {
-  background: linear-gradient(180deg, var(--lamp), var(--accent));
 }
 
 .btn-primary:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), var(--glow);
+  background: var(--accent-hover);
 }
 
 .btn-secondary {
@@ -100,8 +90,8 @@
 }
 
 .btn-secondary:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--lamp) 60%, var(--line-strong));
-  background: var(--accent-soft);
+  border-color: var(--faint);
+  background: var(--surface-2);
 }
 
 .btn-ghost {
@@ -125,14 +115,13 @@
   background: var(--danger-soft);
 }
 
-/* Press depth: a control should feel like it takes the press. */
 .btn-primary:active:not(:disabled),
 .btn-secondary:active:not(:disabled),
 .btn-ghost:active:not(:disabled),
 .btn-danger:active:not(:disabled),
 .rail-arrow:active:not(:disabled),
 .segment button:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: translateY(1px);
   transition-duration: var(--dur-instant);
 }
 
@@ -150,22 +139,17 @@
   height: 2.5rem;
   width: 2.5rem;
   padding: 0;
-  border-radius: var(--radius-md);
   border: 1px solid var(--line);
-  background: var(--surface);
+  background: transparent;
   color: var(--muted-strong);
   transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease,
-    color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-cine);
+    color var(--dur-fast) ease;
 }
 
 .btn-icon:hover:not(:disabled) {
   border-color: var(--line-strong);
   background: var(--surface-2);
   color: var(--ink);
-}
-
-.btn-icon:active:not(:disabled) {
-  transform: scale(0.94);
 }
 
 /* ----------------------------- forms ----------------------------- */
@@ -176,13 +160,11 @@
   min-height: 2.75rem;
   padding: 0 0.9rem;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--canvas) 70%, var(--surface));
+  background: var(--canvas-subtle);
   color: var(--ink);
   font: inherit;
   font-size: 0.9375rem;
-  transition: border-color var(--dur-fast) ease, box-shadow var(--dur-base) ease,
-    background-color var(--dur-fast) ease;
+  transition: border-color var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
 
 .field-control:hover:not(:disabled) {
@@ -190,10 +172,9 @@
 }
 
 .field-control:focus {
-  outline: none;
-  border-color: var(--lamp);
-  box-shadow: 0 0 0 3px var(--ring);
-  background: var(--surface);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  border-color: var(--accent);
 }
 
 .field-control::placeholder {
@@ -226,7 +207,7 @@
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.6875rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -240,7 +221,7 @@
   height: 1.15rem;
   width: 1.15rem;
   flex-shrink: 0;
-  accent-color: var(--lamp);
+  accent-color: var(--accent);
   cursor: pointer;
 }
 
@@ -249,10 +230,9 @@
 .status-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
   padding: 0.25rem 0.65rem;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
   background: transparent;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.625rem;
@@ -262,26 +242,20 @@
   color: var(--muted-strong);
 }
 
+/* A square marker, not a dot. */
 .status-dot {
-  position: relative;
   height: 0.4rem;
   width: 0.4rem;
-  border-radius: 999px;
   background: var(--success);
-  --dot-glow: color-mix(in srgb, var(--success) 65%, transparent);
-  animation: lamp-breathe 2.6s ease-out infinite;
 }
 
 .status-dot[data-state="degraded"] {
   background: var(--warning);
-  --dot-glow: color-mix(in srgb, var(--warning) 65%, transparent);
 }
 
 .status-dot[data-state="error"],
 .status-dot[data-state="disabled"] {
   background: var(--danger);
-  box-shadow: none;
-  animation: none;
 }
 
 .badge {
@@ -290,7 +264,6 @@
   gap: 0.3rem;
   padding: 0.15rem 0.5rem;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-xs);
   background: transparent;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.625rem;
@@ -301,15 +274,15 @@
   max-width: 100%;
 }
 
+/* Messages carry a three-pixel bar on the left edge and a flat tinted fill. */
 .error-banner {
   padding: 0.8rem 1rem;
-  border: 1px solid color-mix(in srgb, var(--danger) 60%, transparent);
-  border-left-width: 3px;
-  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--danger);
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--ink);
   font-size: 0.875rem;
-  font-weight: 550;
+  font-weight: 500;
   animation: rise-in var(--dur-base) var(--ease-cine) both;
 }
 
@@ -319,8 +292,7 @@
   gap: 0.65rem;
   padding: 0.8rem 1rem;
   border: 1px solid var(--line-strong);
-  border-left-width: 3px;
-  border-radius: var(--radius-md);
+  border-left: 3px solid var(--faint);
   background: var(--surface);
   font-size: 0.875rem;
   color: var(--muted-strong);
@@ -328,15 +300,15 @@
 }
 
 .notice-banner[data-tone="success"] {
-  border-color: color-mix(in srgb, var(--success) 60%, transparent);
+  border-left-color: var(--success);
   background: var(--success-soft);
-  color: var(--success);
+  color: var(--ink);
 }
 
 .notice-banner[data-tone="warning"] {
-  border-color: color-mix(in srgb, var(--warning) 60%, transparent);
+  border-left-color: var(--warning);
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--ink);
 }
 
 /* ----------------------------- theme toggle ----------------------------- */
@@ -347,7 +319,6 @@
   place-items: center;
   height: 2.5rem;
   width: 2.5rem;
-  border-radius: var(--radius-md);
   border: 1px solid var(--line);
   background: transparent;
   color: var(--muted-strong);
@@ -357,8 +328,8 @@
 }
 
 .theme-toggle:hover {
-  border-color: var(--lamp);
-  background: var(--accent-soft);
+  border-color: var(--line-strong);
+  background: var(--surface-2);
   color: var(--ink);
 }
 
@@ -387,49 +358,45 @@
   opacity: 1;
 }
 
-/* ----------------------------- navigation ----------------------------- */
+/* ----------------------------- navigation -----------------------------
+   The current page is the only item with a fill and a bar. A hover changes
+   colour, nothing moves.
+--------------------------------------------------------------------------- */
 
 .nav-link {
   position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: 2.6rem;
-  padding: 0 0.75rem 0 0.9rem;
-  border-radius: var(--radius-md);
+  min-height: 2.5rem;
+  padding: 0 0.75rem 0 1rem;
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 450;
   color: var(--muted);
-  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease,
-    padding var(--dur-base) var(--ease-cine);
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 
 .nav-link:hover {
+  background: var(--surface-2);
   color: var(--ink);
-  padding-left: 1.1rem;
 }
 
 .nav-link[aria-current="page"] {
-  background: linear-gradient(90deg, var(--accent-soft), transparent 90%);
+  background: var(--surface-2);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 550;
 }
 
-/* The lamp: a lit bar that slides in beside the current page. */
 .nav-link[aria-current="page"]::before {
   position: absolute;
-  left: 0;
+  inset: 0 auto 0 0;
   content: "";
-  height: 1.25rem;
-  width: 2px;
-  border-radius: 999px;
-  background: var(--lamp);
-  box-shadow: 0 0 10px var(--lamp);
-  animation: nav-mark var(--dur-slow) var(--ease-cine) both;
+  width: 3px;
+  background: var(--accent);
 }
 
 .nav-link[aria-current="page"] svg {
-  color: var(--lamp);
+  color: var(--accent);
 }
 
 .tab-link {
@@ -441,8 +408,7 @@
   gap: 0.2rem;
   min-height: 3.6rem;
   font-size: 0.625rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-weight: 500;
   color: var(--muted);
   transition: color var(--dur-fast) ease;
 }
@@ -452,19 +418,15 @@
 }
 
 .tab-link[aria-current="page"] svg {
-  color: var(--lamp);
+  color: var(--accent);
 }
 
 .tab-link[aria-current="page"]::before {
   position: absolute;
-  top: 0;
+  inset: 0 25% auto 25%;
   content: "";
   height: 2px;
-  width: 1.8rem;
-  border-radius: 999px;
-  background: var(--lamp);
-  box-shadow: 0 0 10px var(--lamp);
-  animation: nav-mark var(--dur-slow) var(--ease-cine) both;
+  background: var(--accent);
 }
 
 /* ----------------------------- segmented control ----------------------------- */
@@ -473,7 +435,6 @@
   display: inline-flex;
   padding: 0.2rem;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
   background: transparent;
   gap: 0.15rem;
 }
@@ -485,13 +446,11 @@
   min-height: 2rem;
   padding: 0 0.75rem;
   border: 0;
-  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted);
   font-size: 0.8125rem;
-  font-weight: 600;
-  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease,
-    transform var(--dur-fast) var(--ease-cine);
+  font-weight: 500;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 
 .segment button:hover:not(:disabled) {
@@ -499,13 +458,8 @@
 }
 
 .segment button[aria-pressed="true"] {
-  background: var(--accent-soft);
-  color: var(--lamp-2);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lamp) 45%, transparent);
-}
-
-[data-theme="light"] .segment button[aria-pressed="true"] {
-  color: var(--accent);
+  background: var(--surface-3);
+  color: var(--ink);
 }
 
 /* ----------------------------- data rows ----------------------------- */
@@ -524,15 +478,12 @@
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.625rem;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
-/* ----------------------------- library rails -----------------------------
-   Horizontal rows instead of a wrapping grid. Each rail scrolls on its own,
-   snaps to tiles, and hides its scrollbar in favour of the arrow buttons.
---------------------------------------------------------------------------- */
+/* ----------------------------- library rails ----------------------------- */
 
 .rail {
   animation: rise-in var(--dur-slow) var(--ease-cine) both;
@@ -552,16 +503,15 @@
   height: 2rem;
   width: 2rem;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted-strong);
   transition: background var(--dur-fast) ease, color var(--dur-fast) ease,
-    border-color var(--dur-fast) ease, transform var(--dur-fast) var(--ease-cine);
+    border-color var(--dur-fast) ease;
 }
 
 .rail-arrow:hover:not(:disabled) {
-  border-color: var(--lamp);
-  background: var(--accent-soft);
+  border-color: var(--faint);
+  background: var(--surface-2);
   color: var(--ink);
 }
 
@@ -570,37 +520,8 @@
   cursor: default;
 }
 
-/* Edge fades hint that a rail continues past the viewport. */
 .rail-viewport {
   position: relative;
-}
-
-.rail-viewport::before,
-.rail-viewport::after {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 1;
-  width: 3rem;
-  content: "";
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--dur-fast) ease;
-}
-
-.rail-viewport::before {
-  left: 0;
-  background: linear-gradient(to right, var(--canvas-subtle), transparent);
-}
-
-.rail-viewport::after {
-  right: 0;
-  background: linear-gradient(to left, var(--canvas-subtle), transparent);
-}
-
-.rail-viewport[data-start]::before,
-.rail-viewport[data-end]::after {
-  opacity: 1;
 }
 
 .rail-track {
@@ -618,7 +539,6 @@
   display: none;
 }
 
-/* While panning, snap and smooth scrolling would fight the pointer. */
 .rail-track[data-dragging] {
   scroll-snap-type: none;
   scroll-behavior: auto;
@@ -628,8 +548,6 @@
 
 .rail-item {
   flex: 0 0 auto;
-  /* Never wider than the screen: on a narrow phone a tile still leaves the
-     next one peeking, which is what makes a rail readable as scrollable. */
   width: min(15rem, 72vw);
   scroll-snap-align: start;
   animation: rise-in var(--dur-slow) var(--ease-cine) both;
@@ -641,8 +559,7 @@
   }
 }
 
-/* Touch devices scroll rails directly and never hover, so the arrows and the
-   hover-only affordances are dead weight there. */
+/* Touch devices never hover, so hover-only affordances are always shown. */
 @media (hover: none) {
   .rail-arrow {
     display: none;
@@ -652,17 +569,11 @@
   .card-play {
     opacity: 1;
   }
-
-  .card-play {
-    height: 2.25rem;
-    width: 2.25rem;
-    transform: translate(-50%, -50%) scale(1);
-  }
 }
 
 /* ----------------------------- poster cards -----------------------------
-   A tile is a poster in a frame. On hover it lifts, the border catches the
-   lamp, and a sheen crosses the picture once, as if the light moved.
+   A tile is a poster in a hairline frame. On hover the border darkens to the
+   accent and a square play marker appears. Nothing lifts, glows or sweeps.
 --------------------------------------------------------------------------- */
 
 .card-tile {
@@ -676,35 +587,13 @@
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
   background: var(--surface-2);
-  transition: transform var(--dur-slow) var(--ease-cine), border-color var(--dur-fast) ease,
-    box-shadow var(--dur-slow) ease;
+  transition: border-color var(--dur-fast) ease;
 }
 
 .card-surface:hover:not(:disabled),
 .card-surface:focus-visible {
-  border-color: color-mix(in srgb, var(--lamp) 70%, var(--line-strong));
-  transform: translateY(-4px) scale(1.012);
-  box-shadow: var(--shadow-lg), 0 0 0 1px color-mix(in srgb, var(--lamp) 30%, transparent),
-    0 12px 36px -12px color-mix(in srgb, var(--lamp) 40%, transparent);
-}
-
-/* One sheen per hover. translateX only, so it stays on the compositor. */
-.card-surface::after {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  content: "";
-  pointer-events: none;
-  transform: translateX(-120%) skewX(-18deg);
-  background: linear-gradient(105deg, transparent 35%, rgba(255, 236, 210, 0.16) 50%, transparent 65%);
-}
-
-.card-surface:hover::after,
-.card-surface:focus-visible::after {
-  transform: translateX(120%) skewX(-18deg);
-  transition: transform 900ms var(--ease-cine);
+  border-color: var(--accent);
 }
 
 .card-image,
@@ -718,15 +607,11 @@
 
 .card-image {
   opacity: 0;
-  transition: opacity var(--dur-slow) ease, transform 1200ms var(--ease-cine);
+  transition: opacity var(--dur-slow) ease;
 }
 
 .card-image.is-loaded {
   opacity: 1;
-}
-
-.card-surface:hover .card-image.is-loaded {
-  transform: scale(1.05);
 }
 
 /* The still stays mounted underneath so the swap to video never flashes. */
@@ -735,11 +620,12 @@
   animation: fade-in var(--dur-slow) ease both;
 }
 
+/* A flat, translucent veil so the play marker and size label stay legible. */
 .card-scrim {
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: linear-gradient(to top, rgba(4, 9, 11, 0.78), rgba(4, 9, 11, 0.1) 55%, transparent);
+  background: rgba(10, 10, 10, 0.38);
   opacity: 0;
   transition: opacity var(--dur-base) ease;
 }
@@ -756,23 +642,19 @@
   z-index: 3;
   display: grid;
   place-items: center;
-  height: 2.9rem;
-  width: 2.9rem;
-  padding-left: 0.15rem;
-  border-radius: 999px;
-  background: var(--lamp);
+  height: 2.75rem;
+  width: 2.75rem;
+  padding-left: 0.1rem;
+  background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 0 0 0 color-mix(in srgb, var(--lamp) 60%, transparent), 0 8px 24px rgba(0, 0, 0, 0.45);
   opacity: 0;
-  transform: translate(-50%, -50%) scale(0.7);
-  transition: opacity var(--dur-base) ease, transform var(--dur-slow) var(--ease-spring);
+  transform: translate(-50%, -50%);
+  transition: opacity var(--dur-base) ease;
 }
 
 .card-surface:hover .card-play,
 .card-surface:focus-visible .card-play {
   opacity: 1;
-  transform: translate(-50%, -50%) scale(1);
-  animation: play-ring 1.8s ease-out 400ms infinite;
 }
 
 .card-tile[data-previewing] .card-play {
@@ -781,13 +663,12 @@
 
 .card-size {
   position: absolute;
-  right: 0.45rem;
-  bottom: 0.45rem;
+  right: 0;
+  bottom: 0;
   z-index: 3;
-  padding: 0.12rem 0.4rem;
-  border-radius: var(--radius-xs);
-  background: rgba(4, 9, 11, 0.8);
-  color: #f3ebdc;
+  padding: 0.15rem 0.5rem;
+  background: rgba(10, 10, 10, 0.82);
+  color: #e4e4e4;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.625rem;
   font-weight: 500;
@@ -802,7 +683,7 @@
   overflow: hidden;
   color: var(--ink);
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.3;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -825,17 +706,13 @@
 
 .tile {
   border: 1px solid var(--line);
-  border-radius: var(--radius-md);
   background: var(--surface);
   overflow: hidden;
-  transition: border-color var(--dur-fast) ease, transform var(--dur-base) var(--ease-cine),
-    box-shadow var(--dur-base) ease;
+  transition: border-color var(--dur-fast) ease;
 }
 
 .tile:hover {
-  border-color: color-mix(in srgb, var(--lamp) 45%, var(--line-strong));
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-md);
+  border-color: var(--accent);
 }
 
 .tile-surface {
@@ -850,11 +727,6 @@
   object-fit: cover;
   opacity: 0;
   animation: fade-in var(--dur-slow) ease forwards;
-  transition: transform 1200ms var(--ease-cine);
-}
-
-.tile:hover .tile-image {
-  transform: scale(1.05);
 }
 
 .tile-fallback {
@@ -875,7 +747,7 @@
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.5625rem;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
 }
 
 .tile-play {
@@ -891,7 +763,7 @@
   position: absolute;
   inset: 0;
   content: "";
-  background: rgba(4, 9, 11, 0.45);
+  background: rgba(10, 10, 10, 0.4);
 }
 
 .tile-play svg {
@@ -899,11 +771,8 @@
   height: 2.5rem;
   width: 2.5rem;
   padding: 0.62rem;
-  border-radius: 999px;
-  background: var(--lamp);
+  background: var(--accent);
   color: var(--accent-ink);
-  transform: scale(0.8);
-  transition: transform var(--dur-slow) var(--ease-spring);
 }
 
 .tile:hover .tile-play,
@@ -911,21 +780,16 @@
   opacity: 1;
 }
 
-.tile:hover .tile-play svg {
-  transform: scale(1);
-}
-
 .tile-badge,
 .tile-size {
   position: absolute;
-  bottom: 0.4rem;
+  bottom: 0;
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.12rem 0.4rem;
-  border-radius: var(--radius-xs);
-  background: rgba(4, 9, 11, 0.8);
-  color: #f3ebdc;
+  padding: 0.15rem 0.5rem;
+  background: rgba(10, 10, 10, 0.82);
+  color: #e4e4e4;
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.625rem;
   font-weight: 500;
@@ -933,21 +797,19 @@
 }
 
 .tile-badge {
-  left: 0.4rem;
+  left: 0;
 }
 
-/* Files whose account lost its session stay visible but read as inert, so the
-   library still shows what exists without implying it can be played. */
+/* Files whose account lost its session stay visible but read as inert. */
 .tile[data-unavailable] .tile-surface {
   filter: grayscale(1);
   opacity: 0.55;
 }
 
 .tile[data-unavailable]:hover {
-  transform: none;
-  box-shadow: none;
+  border-color: var(--line);
 }
 
 .tile-size {
-  right: 0.4rem;
+  right: 0;
 }

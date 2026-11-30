@@ -35,7 +35,6 @@ export default function Home() {
       </header>
 
       <section className="hero">
-        <span className="beam" aria-hidden="true" />
         <div className="mx-auto w-full max-w-[1200px] px-4 pb-14 pt-16 sm:px-6 sm:pb-20 sm:pt-24 lg:pt-28">
           <div className="max-w-5xl">
             <span className="hero-line status-pill" style={{ "--n": 0 } as React.CSSProperties}>
@@ -62,9 +61,9 @@ export default function Home() {
             <div className="screen">
               <span className="screen-play" aria-hidden="true"><Icon name="play" size={26} /></span>
               <div className="screen-bar">
-                <div className="flex items-center justify-between gap-3 font-mono text-[0.6875rem] tracking-wide text-[#f3ebdc]/80">
+                <div className="flex items-center justify-between gap-3 font-mono text-[0.6875rem] tracking-wide text-[#e4e4e4]/80">
                   <span className="numeric">00:42:17</span>
-                  <span className="numeric text-[#f3ebdc]/50">01:58:03</span>
+                  <span className="numeric text-[#e4e4e4]/50">01:58:03</span>
                 </div>
                 <div className="screen-track" aria-hidden="true">
                   <span className="screen-cached" />
@@ -76,7 +75,7 @@ export default function Home() {
                 </div>
               </div>
             </div>
-            <figcaption className="slate mt-3">Illustration · amber is what you have watched, teal is already on disk</figcaption>
+            <figcaption className="slate mt-3">Illustration · white is what you have watched, the grey rule is already on disk</figcaption>
           </figure>
         </div>
       </section>
@@ -162,8 +161,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="relative isolate overflow-hidden">
-        <span className="beam" aria-hidden="true" style={{ top: "-30%" }} />
+      <section className="relative border-t border-[var(--line)]">
         <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-8 px-4 py-20 sm:px-6 sm:py-28 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
             <h2 className="display text-5xl sm:text-6xl">Ready when <em>you are.</em></h2>

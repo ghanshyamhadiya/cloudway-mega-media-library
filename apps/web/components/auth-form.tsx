@@ -115,7 +115,6 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       </div>
 
       <aside className="auth-stage" aria-hidden="true">
-        <span className="beam" />
         <p className="auth-quote">Press play on your <em>whole cloud.</em></p>
         <p className="slate mt-6">Read-only · Encrypted · Yours</p>
       </aside>

@@ -1,10 +1,10 @@
 /* ----------------------------- motion -----------------------------
    Rules of the system:
    - Only transform and opacity animate, so everything runs on the compositor.
-   - Things arrive on --ease-cine (long soft landing) and leave on --ease-exit
-     (quick): leaving should never feel slow.
+   - Movement is small (a few pixels) and settles without overshoot. Nothing
+     bounces, glows or blurs.
+   - Exits are quicker than entrances: leaving should never feel slow.
    - Staggers cap at eight items so a long rail never loads in slow motion.
-   - Light is the motif: lamps breathe, sheens cross once, curtains part.
 --------------------------------------------------------------------- */
 
 .page-enter {
@@ -33,7 +33,7 @@
 }
 
 [data-view-transition="route"]::view-transition-new(root) {
-  animation: vt-enter var(--dur-slow) var(--ease-cine) both;
+  animation: vt-enter var(--dur-base) var(--ease-cine) both;
 }
 
 /* During a tile-to-player morph the page itself must hold still, otherwise the
@@ -61,17 +61,16 @@
 }
 
 @keyframes vt-exit {
-  to { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 0; transform: translateY(-4px); }
 }
 
 @keyframes vt-enter {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(8px); }
 }
 
 /* ----------------------------- scroll-driven reveals -----------------------
-   Where supported these run off the main thread, so a rail scrolling into view
-   costs nothing on the JS thread. Browsers without animation-timeline simply
-   show the content, which is the correct fallback.
+   Where supported these run off the main thread. Browsers without
+   animation-timeline simply show the content, which is the correct fallback.
 --------------------------------------------------------------------------- */
 
 @supports (animation-timeline: view()) {
@@ -81,16 +80,14 @@
     animation-range: entry 0% entry 45%;
   }
 
-  /* A rail already in the viewport on load must not sit at its start frame. */
   .rail.scroll-reveal {
     animation-fill-mode: both;
   }
 }
 
 /* ----------------------------- workspace boot -----------------------------
-   The one long cinematic moment: the projector warms up. A cone of light
-   opens from above, the mark lands in it, and a strip of film feeds through
-   while the workspace loads. Everything else in the app is quick.
+   The one deliberate wait: entering the workspace. A mark, a name and a thin
+   bar that runs back and forth. Plain on purpose.
 --------------------------------------------------------------------------- */
 
 .boot {
@@ -103,28 +100,6 @@
   background: var(--canvas-subtle);
 }
 
-.boot-glow {
-  position: absolute;
-  top: -2%;
-  left: 50%;
-  width: min(160vmax, 1600px);
-  height: 112%;
-  transform: translateX(-50%);
-  transform-origin: top center;
-  background: conic-gradient(
-    from 0deg at 50% 0%,
-    transparent 0deg 138deg,
-    color-mix(in srgb, var(--lamp) 8%, transparent) 150deg,
-    color-mix(in srgb, var(--lamp) 30%, transparent) 172deg 188deg,
-    color-mix(in srgb, var(--lamp) 8%, transparent) 210deg,
-    transparent 222deg 360deg
-  );
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 40%, transparent 88%);
-  mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.55) 40%, transparent 88%);
-  opacity: 0;
-  animation: beam-open 1.4s var(--ease-cine) 100ms forwards, beam-flicker 4.2s ease-in-out 1.5s infinite;
-}
-
 .boot-inner {
   position: relative;
   text-align: center;
@@ -133,23 +108,22 @@
 .boot-mark {
   display: inline-grid;
   place-items: center;
-  animation: boot-mark 1100ms var(--ease-cine) 200ms both;
+  animation: rise-in var(--dur-slow) var(--ease-cine) both;
 }
 
 .boot-word {
   display: flex;
   justify-content: center;
   margin-top: 1.25rem;
-  font-family: var(--font-serif);
-  font-size: clamp(2.25rem, 1.6rem + 3vw, 3.5rem);
-  font-weight: 400;
-  letter-spacing: -0.02em;
+  font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
   line-height: 1;
 }
 
 .boot-word span {
   display: inline-block;
-  animation: boot-letter 800ms var(--ease-cine) both;
+  animation: rise-in var(--dur-slow) var(--ease-cine) both;
 }
 
 .boot-message {
@@ -157,56 +131,33 @@
   color: var(--muted);
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.6875rem;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  animation: fade-in 600ms ease 700ms both;
+  animation: fade-in var(--dur-slow) ease 300ms both;
 }
 
-/* A strip of film feeding through the gate: perforations scroll sideways. */
 .boot-bar {
   position: relative;
   display: block;
-  width: 13rem;
-  height: 0.9rem;
-  margin: 1.9rem auto 0;
+  width: 11rem;
+  height: 2px;
+  margin: 1.75rem auto 0;
   overflow: hidden;
-  border-block: 1px solid var(--line-strong);
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+  background: var(--line-strong);
 }
 
 .boot-bar i {
   position: absolute;
-  inset: 0;
-  width: 200%;
-  background-image: repeating-linear-gradient(90deg, var(--lamp) 0 6px, transparent 6px 16px);
-  opacity: 0.85;
-  animation: film-feed 900ms linear infinite;
-}
-
-.brand-mark {
-  position: relative;
-  display: grid;
-  place-items: center;
-  height: 2rem;
-  width: 2rem;
-  border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, var(--lamp) 55%, var(--line-strong));
-  background: linear-gradient(160deg, color-mix(in srgb, var(--lamp) 22%, var(--surface)), var(--surface));
-  color: var(--lamp);
-  box-shadow: 0 0 18px -4px color-mix(in srgb, var(--lamp) 55%, transparent);
-  transition: transform var(--dur-base) var(--ease-cine), box-shadow var(--dur-base) ease;
-}
-
-a:hover > .brand-mark {
-  transform: rotate(-8deg) scale(1.06);
-  box-shadow: 0 0 24px -2px color-mix(in srgb, var(--lamp) 70%, transparent);
+  inset: 0 auto 0 0;
+  width: 30%;
+  background: var(--accent);
+  animation: feed-run 1.2s var(--ease-standard) infinite;
 }
 
 /* ----------------------------- keyframes ----------------------------- */
 
 @keyframes page-enter {
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -220,74 +171,18 @@ a:hover > .brand-mark {
 }
 
 @keyframes rise-in {
-  from { opacity: 0; transform: translateY(16px) scale(0.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes beam-open {
-  from { opacity: 0; transform: translateX(-50%) scaleY(0.2) scaleX(0.4); }
-  to { opacity: 1; transform: translateX(-50%) scaleY(1) scaleX(1); }
-}
-
-/* A projector is never perfectly steady. Barely perceptible, never a strobe:
-   opacity moves by a few percent at most, over several seconds. */
-@keyframes beam-flicker {
-  0%, 100% { opacity: 1; }
-  38% { opacity: 0.9; }
-  41% { opacity: 0.97; }
-  72% { opacity: 0.92; }
-}
-
-@keyframes boot-mark {
-  from { opacity: 0; transform: translateY(18px) scale(0.8); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes boot-letter {
-  from { opacity: 0; transform: translateY(0.5em); filter: blur(8px); }
-  to { opacity: 1; transform: translateY(0); filter: blur(0); }
-}
-
-@keyframes film-feed {
-  from { transform: translateX(0); }
-  to { transform: translateX(-16px); }
-}
-
-@keyframes nav-mark {
-  from { opacity: 0; transform: scaleY(0.2); }
-  to { opacity: 1; transform: scaleY(1); }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes window-in {
-  from { opacity: 0; transform: translateY(16px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-/* A live indicator breathes: a soft ring leaves it and fades. */
-@keyframes lamp-breathe {
-  0% { box-shadow: 0 0 0 0 var(--dot-glow, transparent); }
-  70%, 100% { box-shadow: 0 0 0 6px transparent; }
-}
-
-@keyframes status-pulse {
-  0%, 100% { opacity: 0.55; transform: scale(0.85); }
-  50% { opacity: 1; transform: scale(1.1); }
-}
-
-@keyframes pulse-ring {
-  0% { opacity: 0.6; transform: scale(1); }
-  70% { opacity: 0; transform: scale(1.6); }
-  100% { opacity: 0; transform: scale(1.6); }
-}
-
-@keyframes play-ring {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--lamp) 55%, transparent), 0 8px 24px rgba(0, 0, 0, 0.45); }
-  100% { box-shadow: 0 0 0 16px transparent, 0 8px 24px rgba(0, 0, 0, 0.45); }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes loadbar-sweep {
-  0% { transform: translateX(-110%); }
-  100% { transform: translateX(300%); }
+  from { transform: translateX(-100%); }
+  to { transform: translateX(260%); }
 }
 
 @keyframes equalize {
@@ -296,9 +191,9 @@ a:hover > .brand-mark {
 }
 
 @keyframes skip-pop {
-  0% { opacity: 0; transform: translateY(-50%) scale(0.85); }
-  30% { opacity: 1; transform: translateY(-50%) scale(1); }
-  100% { opacity: 0; transform: translateY(-50%) scale(1.04); }
+  0% { opacity: 0; transform: translateY(-50%); }
+  25% { opacity: 1; transform: translateY(-50%); }
+  100% { opacity: 0; transform: translateY(-50%); }
 }
 
 /* Motion is decoration here: honour the system preference and cut all of it. */

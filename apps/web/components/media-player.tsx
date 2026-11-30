@@ -205,8 +205,6 @@ export function MediaPlayer({
   // Minimised to the corner: the same element as the theater, restyled, so the
   // picture keeps playing and the rest of the app is usable around it.
   const [docked, setDocked] = useState(false);
-  // The curtains part once, when the player first opens.
-  const [curtain, setCurtain] = useState(true);
   const [popupBlocked, setPopupBlocked] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
   const [hoverRatio, setHoverRatio] = useState<number | null>(null);
@@ -291,11 +289,6 @@ export function MediaPlayer({
       mounted.current = false;
       if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     };
-  }, []);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setCurtain(false), 1800);
-    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -1040,9 +1033,7 @@ export function MediaPlayer({
       aria-label={`Playing ${item.name}`}
     >
       {isVideo && !popup && !docked && (
-        <div className="player-backdrop" aria-hidden="true">
-          <div className="player-ambient" style={{ backgroundImage: `url("${thumbnailUrl(item)}")` }} />
-        </div>
+        <div className="player-backdrop" aria-hidden="true" />
       )}
       {(saveError || subtitleError || popupBlocked) && (
         <p role="status" className="pointer-events-auto absolute bottom-32 left-4 right-4 z-10 rounded-lg bg-black px-4 py-3 text-sm text-white">
@@ -1056,7 +1047,7 @@ export function MediaPlayer({
           cardRef.current = node;
         }}
         tabIndex={-1}
-        className={`player-card ${isVideo ? "player-theater" : "player-window"} ${isVideo && curtain ? "has-curtain" : ""} pointer-events-auto ${dragging ? "is-dragging" : ""}`}
+        className={`player-card ${isVideo ? "player-theater" : "player-window"} pointer-events-auto ${dragging ? "is-dragging" : ""}`}
         style={windowStyle}
       >
         <div
@@ -1427,17 +1418,16 @@ export function MediaPlayer({
   );
 }
 
-/** The wait for smooth playback, drawn as a film leader: crosshair, a sweep
- *  turning once a second, and the ring fills as the cache catches up. Purely
+/** The wait for smooth playback, drawn as a square frame: the time left in
+ *  large numerals, and an outline that fills as the cache catches up. Purely
  *  visual; the countdown is also announced in text beside it. */
 function LeaderDial({ wait, initial }: { wait: number; initial: number }) {
   const progress = initial > 0 ? Math.min(Math.max(1 - wait / initial, 0), 1) : 0;
   return (
     <div className="player-leader" aria-hidden="true">
-      <span className="leader-sweep" />
       <svg className="leader-svg" viewBox="0 0 120 120">
-        <circle className="leader-ring" cx="60" cy="60" r="54" />
-        <circle className="leader-progress" cx="60" cy="60" r="54" pathLength={1} strokeDashoffset={1 - progress} />
+        <rect className="leader-ring" x="2" y="2" width="116" height="116" />
+        <rect className="leader-progress" x="2" y="2" width="116" height="116" pathLength={1} strokeDashoffset={1 - progress} />
       </svg>
       <span className="leader-number">{formatTime(wait)}</span>
     </div>

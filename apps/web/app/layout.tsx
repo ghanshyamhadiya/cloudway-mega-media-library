@@ -1,18 +1,10 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 
 const sans = Geist({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
-// Titles and numerals: a cinema-title serif, used sparingly so it stays special.
-const display = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  variable: "--font-display",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: {
@@ -24,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 // Applies the stored appearance before first paint so the page never flashes.
-// Dark is the default: a screening room starts with the house lights down.
+// Dark is the default.
 const themeScript = `(function(){var d=document.documentElement;try{var t=localStorage.getItem("cloudway-theme");d.dataset.theme=t==="light"?"light":"dark";d.dataset.density=localStorage.getItem("cloudway-density")==="compact"?"compact":"comfortable"}catch(e){d.dataset.theme="dark";d.dataset.density="comfortable"}})();`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -35,7 +27,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       lang="en"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${sans.variable} ${mono.variable} ${display.variable}`}
+      className={`${sans.variable} ${mono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />

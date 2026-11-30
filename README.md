@@ -43,7 +43,7 @@ own disk instead of waiting on MEGA for every second of video.
 
 <br>
 
-<img src="docs/images/landing.png" alt="Cloudway landing page: a serif headline lit by a projector beam" width="92%">
+<img src="docs/images/landing.png" alt="Cloudway landing page: a two-tone headline on a flat slate background" width="92%">
 
 </div>
 
@@ -58,15 +58,15 @@ own disk instead of waiting on MEGA for every second of video.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/library.png" alt="Library grid with a poster lifting on hover"><br><sub><b>Library.</b> Every account in one searchable collection. Posters lift and catch the lamp on hover.</sub></td>
-    <td width="50%"><img src="docs/images/player.png" alt="Player with an amber played rail and a teal saved-on-disk rule"><br><sub><b>Player.</b> Amber is what you have watched; the teal rule underneath is what is already saved on this computer.</sub></td>
+    <td width="50%"><img src="docs/images/library.png" alt="Library grid with a square-cornered poster outlined on hover"><br><sub><b>Library.</b> Every account in one searchable collection. Posters are outlined on hover.</sub></td>
+    <td width="50%"><img src="docs/images/player.png" alt="Player with a white played rail and a grey saved-on-disk rule"><br><sub><b>Player.</b> White is what you have watched; the grey rule underneath is what is already saved on this computer.</sub></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/dock.png" alt="Video minimised to a corner dock over the library"><br><sub><b>Corner dock.</b> Minimise a video and it keeps playing while you browse. Same picture, never reloaded.</sub></td>
-    <td width="50%"><img src="docs/images/leader-countdown.png" alt="A film-leader countdown shown while the player buffers"><br><sub><b>Honest waiting.</b> When the link is too slow to play through, the wait is a film-leader countdown, not a spinner.</sub></td>
+    <td width="50%"><img src="docs/images/leader-countdown.png" alt="A square countdown shown while the player buffers"><br><sub><b>Honest waiting.</b> When the link is too slow to play through, the wait is a countdown with a filling outline, not a spinner.</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/images/library-light.png" alt="The light theme, warm paper with burnt orange" width="60%"><br><sub><b>Light theme.</b> Warm paper and burnt orange. The dark theme is the default.</sub></td>
+    <td colspan="2" align="center"><img src="docs/images/library-light.png" alt="The light theme: off-white paper with near-black ink" width="60%"><br><sub><b>Light theme.</b> Off-white paper and near-black ink. The dark theme is the default.</sub></td>
   </tr>
 </table>
 
@@ -258,9 +258,9 @@ honest about waits:
   closes. **Keep offline** saves a whole file permanently.
 - **Smart start.** When the measured speed can't sustain a video, the player
   works out the wait needed for uninterrupted playback and offers **Wait for
-  smooth playback** (a live film-leader countdown that starts playback by
+  smooth playback** (a live countdown that starts playback by
   itself), **Start now** or **Keep offline**.
-- **Visible cache.** Cached ranges are drawn as a teal rule under the seek bar.
+- **Visible cache.** Cached ranges are drawn as a grey rule under the seek bar.
 - **Honest estimates.** While buffering, the player shows a measured estimate
   such as *"about 40 s for smooth playback at 1.4 MB/s"*.
 - **Honest failures.** When MEGA stops sending data, most likely because the
@@ -269,24 +269,24 @@ honest about waits:
 
 ### Interface
 
-- **Projection Room** design: teal-black shadows lit by one tungsten-amber
-  accent in the dark theme (the default), and warm paper with burnt orange in
-  the light one. On the timeline, amber is what you have watched and teal is
-  what is already saved on this computer. Titles are set in Instrument Serif,
-  timecode and labels in Geist Mono.
+- **Black-and-white** design: flat, quiet and square by rule. No gradients,
+  no glows, no textures; near-black and off-white (never pure #000 on #fff),
+  greyscale only, with a single muted red kept for errors; and square corners
+  everywhere. Depth comes from one-pixel borders and tone steps. On the
+  timeline, white is what you have watched and a grey rule is what is already
+  saved on this computer. One typeface family (Geist) with a mono face for times and
+  labels.
 - Light and dark themes, applied before the first paint so there is no flash.
 - Comfortable and compact density.
 - Responsive down to 320 px wide. The player's controls adapt to the available
   width, and fullscreen is always reachable.
-- Motion: a library tile morphs into the player, curtains part as a video
-  opens, the wait for smooth playback is a film-leader countdown, pages
-  cross-fade, and content reveals on scroll. All of it respects the
-  reduced-motion setting.
-- Loading has its own look: placeholders are dark film frames with viewfinder
-  crop marks and a lamp sweeping across them, actions show a ratcheting
-  film-reel ring, and results being replaced get a strip of film feeding across
-  the top. All are shaped like the real content, so nothing jumps when data
-  arrives.
+- Motion is short and settles without overshoot: a library tile morphs into
+  the player, pages cross-fade, and content rises a few pixels into place. All
+  of it respects the reduced-motion setting.
+- Loading is flat too: placeholders are plain blocks of surface tone that
+  breathe slowly, running actions show a small square that ticks a quarter turn
+  at a time, and results being replaced get a thin bar running along the top.
+  All are shaped like the real content, so nothing jumps when data arrives.
 - Keyboard-first: visible focus rings, a focus trap inside the player, and
   touch targets sized to WCAG 2.2.
 
@@ -448,7 +448,7 @@ evidence in [`docs/`](docs) and the [ADRs](docs/adr).
 │   ├── app/                  Routes: library, files, accounts, dashboard,
 │   │                         downloads, settings, login, register
 │   ├── app/styles/           Design system: tokens, components, player, loaders,
-│   │                         motion, library, cinema
+│   │                         motion, library, front door
 │   ├── components/           Media player, player host, app shell, forms
 │   ├── lib/                  API client, buffer planning, formatting, transitions
 │   └── __tests__/            Vitest component and unit tests

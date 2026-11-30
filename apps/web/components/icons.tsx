@@ -80,8 +80,8 @@ export function Icon({ name, size = 20, ...props }: SVGProps<SVGSVGElement> & { 
       viewBox="0 0 24 24"
       width={size}
       stroke="currentColor"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+      strokeLinecap="square"
+      strokeLinejoin="miter"
       strokeWidth="1.8"
       {...props}
     >
@@ -90,14 +90,14 @@ export function Icon({ name, size = 20, ...props }: SVGProps<SVGSVGElement> & { 
   );
 }
 
-/** An open lens ring with a play triangle passing through the gap: "way" as in
- *  the path your files take to the screen. */
+/** A square frame, open on the right, with a play triangle stepping through the
+ *  gap: "way" as in the path your files take to the screen. */
 export function CloudwayMark({ className = "" }: { className?: string }) {
   return (
     <span className={`brand-mark ${className}`} aria-hidden="true">
       <svg fill="none" viewBox="0 0 28 28" width="20" height="20">
-        <path d="M21.7 7.6A10 10 0 1 0 21.7 20.4" stroke="currentColor" strokeLinecap="round" strokeWidth="2.2" />
-        <path d="M12.2 10.2 20 14l-7.8 3.8Z" fill="currentColor" />
+        <path d="M21 6H6v16h15" stroke="currentColor" strokeLinecap="square" strokeLinejoin="miter" strokeWidth="2.2" />
+        <path d="M11.5 10.5 21 14l-9.5 3.5Z" fill="currentColor" />
       </svg>
     </span>
   );

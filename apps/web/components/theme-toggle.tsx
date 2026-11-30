@@ -58,7 +58,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
         fill="none"
         stroke="currentColor"
         strokeWidth="1.8"
-        strokeLinecap="round"
+        strokeLinecap="square"
         aria-hidden="true"
       >
         <circle cx="12" cy="12" r="4" />
@@ -72,8 +72,8 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
         fill="none"
         stroke="currentColor"
         strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        strokeLinecap="square"
+        strokeLinejoin="miter"
         aria-hidden="true"
       >
         <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" />
