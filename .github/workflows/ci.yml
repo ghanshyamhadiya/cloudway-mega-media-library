@@ -68,20 +68,23 @@ jobs:
       - run: npm run build
 
   images:
-    # Builds every image so a broken Dockerfile or Compose file fails CI rather
-    # than the first deployment. Nothing is pushed.
+    # Exercise the shipped images together on a disposable Compose network.
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
       - run: docker compose config --quiet
-      - run: docker build -t cloudway-api services/api
-      - run: docker build -t cloudway-mega services/mega
-      - run: docker build -t cloudway-web -f apps/web/Dockerfile .
-      - name: API image imports its settings
-        run: >
-          docker run --rm
-          -e APP_SECRET_KEY=ci-secret-key-that-is-at-least-32-characters
-          -e DATABASE_URL=sqlite+aiosqlite://
-          cloudway-api python -c "from app.core.config import get_settings; print(get_settings().media_cache_dir)"
+      - run: docker compose build
+      - name: Start services and apply PostgreSQL migrations
+        run: docker compose up --no-build --wait --wait-timeout 180
+      - name: Verify API dependencies and standalone web server
+        run: |
+          curl -fsS --max-time 15 http://127.0.0.1:8000/api/v1/ready
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 --max-time 10 \
+            http://127.0.0.1:3000/ -o "$RUNNER_TEMP/home.html"
+          grep -Fq 'Cloudway' "$RUNNER_TEMP/home.html"
+      - if: failure()
+        run: docker compose logs --tail 100
+      - if: always()
+        run: docker compose down --volumes

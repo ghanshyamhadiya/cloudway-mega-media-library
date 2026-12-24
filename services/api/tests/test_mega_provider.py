@@ -4,6 +4,9 @@ import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+import pytest
+
+from app.providers.base import ProviderUnavailableError
 from app.providers.mega import AsyncioProcessRunner, MegaCmdProvider, ProcessResult
 
 
@@ -46,6 +49,22 @@ class RecordingRunner:
         return ProcessResult(0, outputs[args[0]], "")
 
 
+@pytest.fixture
+def windows_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Exercise Windows command sequences with fake runners on every CI host.
+    monkeypatch.setattr("app.providers.mega._IS_WINDOWS", True)
+
+
+async def test_native_provider_rejects_non_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("app.providers.mega._IS_WINDOWS", False)
+    runner = RecordingRunner()
+    provider = MegaCmdProvider(Path("MEGAcmd"), True, 5, runner)
+    with pytest.raises(ProviderUnavailableError):
+        await provider.import_current_session("account-key")
+    assert not runner.calls
+
+
+@pytest.mark.usefixtures("windows_provider")
 async def test_import_reads_current_session_without_credentials() -> None:
     runner = RecordingRunner()
     provider = MegaCmdProvider(Path("C:/MEGAcmd"), True, 5, runner)
@@ -59,6 +78,7 @@ async def test_import_reads_current_session_without_credentials() -> None:
     assert all("MEGACMD_WORKING_FOLDER_SUFFIX" not in call[3] for call in runner.calls)
 
 
+@pytest.mark.usefixtures("windows_provider")
 async def test_health_check_preserves_session_and_disconnect_invalidates_it() -> None:
     runner = RecordingRunner()
     provider = MegaCmdProvider(Path("C:/MEGAcmd"), True, 5, runner)
@@ -100,6 +120,7 @@ class ConcurrencyRunner(RecordingRunner):
             type(self).active -= 1
 
 
+@pytest.mark.usefixtures("windows_provider")
 async def test_all_accounts_use_process_wide_serialization() -> None:
     ConcurrencyRunner.active = 0
     ConcurrencyRunner.maximum_active = 0

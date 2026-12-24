@@ -3,6 +3,7 @@ import hashlib
 import os
 import re
 import subprocess
+import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -23,6 +24,11 @@ from app.providers.base import (
 # Installed MEGAcmd 2.5.2 uses a shared named pipe even with suffixed working folders.
 # Every operation is therefore serialized process-wide; this is not production concurrency.
 _MEGA_OPERATION_LOCK = asyncio.Lock()
+if sys.platform == "win32":
+    _CREATION_FLAGS = subprocess.CREATE_NO_WINDOW
+else:
+    _CREATION_FLAGS = 0
+_IS_WINDOWS = sys.platform == "win32"
 _EMAIL_PATTERN = re.compile(r"[^\s:@]+@[^\s@]+")
 _REDACTION = "[REDACTED]"
 
@@ -57,7 +63,6 @@ class AsyncioProcessRunner:
         env: Mapping[str, str],
     ) -> ProcessResult:
         def execute() -> subprocess.CompletedProcess[str]:
-            creation_flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
             return subprocess.run(  # noqa: S603
                 [str(executable), *args],
                 input=stdin,
@@ -69,7 +74,7 @@ class AsyncioProcessRunner:
                 env=dict(env),
                 shell=False,
                 check=False,
-                creationflags=creation_flags,
+                creationflags=_CREATION_FLAGS,
             )
 
         try:
@@ -159,7 +164,7 @@ class MegaCmdProvider:
         )
 
     def _ensure_enabled(self) -> None:
-        if not self._enabled or os.name != "nt":
+        if not self._enabled or not _IS_WINDOWS:
             raise ProviderUnavailableError
 
     async def _stop_active_server(self, account_key: str) -> None:

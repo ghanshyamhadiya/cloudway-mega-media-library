@@ -4,17 +4,16 @@ COPY package.json package-lock.json ./
 COPY apps/web/package.json apps/web/package.json
 RUN npm ci
 
-FROM node:22-alpine AS builder
+# Inherit npm's workspace layout, including any dependencies hoisted to the root.
+FROM dependencies AS builder
 ARG NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
-WORKDIR /workspace
-COPY --from=dependencies /workspace/node_modules ./node_modules
-COPY --from=dependencies /workspace/apps/web/node_modules ./apps/web/node_modules
-COPY . .
+COPY apps/web ./apps/web
 RUN npm run build --workspace=@multi/web
 
 FROM node:22-alpine AS runner
 ENV NODE_ENV=production
+ENV HOSTNAME=0.0.0.0
 WORKDIR /app
 RUN addgroup --system nodejs && adduser --system --ingroup nodejs nextjs
 COPY --from=builder --chown=nextjs:nodejs /workspace/apps/web/.next/standalone ./
