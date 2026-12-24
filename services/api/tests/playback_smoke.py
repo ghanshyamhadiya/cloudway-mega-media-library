@@ -140,6 +140,17 @@ async def exercise(directory: Path, clip: bytes) -> None:
                 polling=200,
             )
             calls = len(provider.stream_calls)
+            # Chrome can satisfy a seek from its own buffer. Issue an independent
+            # authenticated range to verify that the API also hits disk.
+            snapshot = await api.get(f"{base}/cache")
+            file_id = (await snapshot.json())["entries"][0]["file_id"]
+            mid = len(clip) // 2
+            sample = await api.get(
+                f"{base}/files/{file_id}/stream",
+                headers={"Range": f"bytes={mid}-{mid + 65535}"},
+            )
+            assert sample.status == 206 and sample.headers["x-cloudway-cache"] == "hit"
+            assert await sample.body() == clip[mid : mid + 65536]
             for target in (10, 3):
                 await page.evaluate(
                     """target => {

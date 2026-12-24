@@ -175,6 +175,55 @@ this diagnostic failure alone does not establish that an account needs reconnect
 
 The long Phase 3 ETA/quota-consuming rerun remains deferred separately.
 
+## Controlled playback checks
+
+The following results use synthetic data and a simulated provider. They do
+not establish MEGA throughput, quota behavior or production playback latency.
+
+Seven runs per case on Windows, Python 3.12, SQLite and the in-process HTTP
+test client, comparing the Phase 2 commit `540552f` with the Phase 3 API.
+The times are medians in milliseconds. The first two cases read 12 bytes at
+offset zero after registering the viewer. The background probe is disabled.
+
+| Measurement | Phase 2 | Phase 3 |
+|---|---:|---:|
+| Playback descriptor through first verified range, 250 ms provider delay | 539.3 | 288.3 |
+| Repeat range from disk | 16.5 | 13.6 |
+| Seek while a 500 ms provider read is pending, 100 ms delay on the new request | 616.5 | 124.1 |
+| Opening requests per run | 2 | 1 |
+
+The repeated disk read varies by a few milliseconds between runs. The
+larger differences reflect one fewer provider setup and cancellation of a
+superseded read. These are small deterministic fixtures. To repeat, run
+`python -m pytest -q -s tests/bench.py` in `services/api` with the development
+dependencies. For the baseline, use that same benchmark file in a separate
+checkout of `540552f`.
+
+The frontend CI job runs the production web build in Chrome against a local
+API, a temporary database and a silent 16-second VP8 test pattern. The
+provider waits 250 ms before streaming 64 KiB chunks at 40 ms intervals.
+The test reports click-to-frame time, forward and backward seek-to-frame
+times, waiting events outside seeks and provider calls. Browser seeks may
+use decoded or buffered data, so the test also checks an independent
+authenticated 64 KiB range against the source. See the frontend job log for
+each run. No credentials, browser profile or MEGA transfer quota are needed.
+
+The player shares the opening cache fill for up to one second before falling
+back to a small header read. It waits at most 300 ms for advisory cache status,
+accounts for playback speed while estimating buffer needs, and commits
+pointer seeks on release. The preliminary header check still requires an
+eligible container and the full codec probe still runs in the background.
+
+### Live acceptance still pending
+
+Use a signed-in Cloudway instance connected to MEGA and an authorized test
+video. Record initial cache coverage and use the same video, start position,
+playback rate and network for comparisons. Measure through actual decoded
+frames, count stalls after playback starts and separate previously cached
+seeks from uncached seeks. Confirm the range payload and cache-hit header
+before reporting disk latency. Avoid clearing offline copies. Longer runs
+consume account transfer quota.
+
 ## How to reproduce
 
 Docker must be running and the bridge healthy (`curl http://127.0.0.1:8100/health`).

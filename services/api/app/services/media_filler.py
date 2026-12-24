@@ -202,6 +202,8 @@ class Filler:
             pass
 
     async def _fetch(self, start: int, end: int) -> int:
+        if self._retarget.is_set():
+            return 0
         entry = self.entry
         session = self._session_factory()
         # Throughput is sampled every few MiB, not once per window: a window
@@ -241,6 +243,8 @@ class Filler:
                         if not await self._admit(step):
                             break
                         admitted += step
+                    if self._retarget.is_set():
+                        break
                     self._reading = True
                 self._reading = False
         finally:

@@ -104,7 +104,7 @@ raw numbers are in [`docs/playback-performance.md`](docs/playback-performance.md
 | Same file once its media details are known | 74.0 s | **17 ms** |
 | Playing back cached parts of a video | ~1.4 MiB/s (MEGA's delivery rate) | **82 MiB/s** (local disk) |
 | Cached bytes compared with a direct MEGA read | — | **Byte-identical** (SHA-256) |
-| Automated tests | — | **913 tests** (101 web, 760 API, 52 bridge) |
+| Automated tests | — | **921 tests** (105 web, 764 API, 52 bridge) |
 
 > The cache and start-plan changes made after those measurements (longer
 > provider requests, a warm start on opening the player, a smarter fallback)
@@ -587,8 +587,8 @@ The versioned API lives under `/api/v1`. Interactive documentation is served at
 
 | Suite | Tests | Also enforced |
 |---|---|---|
-| Web app | 101 (Vitest) | ESLint with zero warnings, TypeScript strict, production build |
-| API | 760 (pytest) | ruff lint and format, mypy strict |
+| Web app | 105 (Vitest) | ESLint, TypeScript strict, production build, Chrome playback smoke test |
+| API | 764 (pytest) | ruff lint and format, mypy strict |
 | MEGA bridge | 52 (pytest) | ruff |
 
 The unit tests use mocks and an in-memory SQLite database. CI also applies
@@ -615,9 +615,10 @@ reruns are included only once in the counts above. Dependabot proposes dependenc
 - **MEGA sets the speed.** No code change raises MEGA's per-account delivery
   rate or its free transfer quota. The cache and the start plan make that limit
   bearable and visible, not absent.
-- **Recent speed work is unmeasured.** Longer provider requests, the warm start
-  and the new fallback policy are tested with mocks but have not been compared
-  against live MEGA. The warm-seek target (under 300 ms) is also unconfirmed.
+- **Live MEGA latency is unverified for the latest changes.** The
+  [controlled benchmarks](docs/playback-performance.md#controlled-playback-checks)
+  use a delayed test provider. The live warm-seek target (under 300 ms)
+  still needs a connected account.
 - **One API process and one disk.** The cache, downloaders, conversion slots and
   rate-limit counters live in process memory, and the cache directory lock
   enforces a single owner. This is a deliberate trade-off, not a bug.

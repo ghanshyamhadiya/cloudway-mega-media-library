@@ -70,6 +70,7 @@ jobs:
           CLOUDWAY_TEST_POSTGRES_URL="$DATABASE_URL" pytest -q \
             tests/test_cloud_accounts.py tests/test_cache_cleanup.py \
             tests/test_files.py::test_sync_is_idempotent_links_parents_and_tombstones_only_complete_scan \
+            tests/test_media_cache_routes.py::test_a_fully_cached_file_plays_without_touching_the_provider \
             tests/test_media_cache_routes.py::test_cache_endpoints_are_scoped_to_the_owner
       - name: Restore a fresh database and verify the migration revision and a synthetic record
         env:

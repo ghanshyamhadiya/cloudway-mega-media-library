@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import contains_eager, selectinload
 
 from app.api.deps import CurrentUser, Db, Providers, require_csrf
 from app.core.config import get_settings
@@ -166,8 +166,10 @@ async def owned_account(
     return account
 
 
-async def owned_file(db: AsyncSession, user_id: uuid.UUID, file_id: uuid.UUID) -> File:
-    result = await db.execute(
+async def owned_file(
+    db: AsyncSession, user_id: uuid.UUID, file_id: uuid.UUID, *, for_stream: bool = False
+) -> File:
+    query = (
         select(File)
         .join(CloudAccount)
         .where(
@@ -176,6 +178,10 @@ async def owned_file(db: AsyncSession, user_id: uuid.UUID, file_id: uuid.UUID) -
             CloudAccount.user_id == user_id,
         )
     )
+    if for_stream:
+        # Reuse the ownership join instead of two extra round trips per range.
+        query = query.options(contains_eager(File.account).joinedload(CloudAccount.credential))
+    result = await db.execute(query)
     file = result.scalar_one_or_none()
     if file is None:
         raise HTTPException(404, "File not found")
@@ -1505,7 +1511,7 @@ async def probe_stream(
 async def stream_file(
     file_id: uuid.UUID, request: Request, user: CurrentUser, db: Db, providers: Providers
 ) -> Response:
-    file = await owned_file(db, user.id, file_id)
+    file = await owned_file(db, user.id, file_id, for_stream=request.method != "HEAD")
     if file.media_type not in {"audio", "video"}:
         raise HTTPException(415, "Only audio and video files can be streamed")
     headers = stream_headers(file)
@@ -1527,7 +1533,7 @@ async def stream_file(
     headers["Content-Length"] = str(length)
     if request.method == "HEAD":
         return Response(status_code=response_status, headers=headers)
-    account = await owned_account(db, user.id, file.account_id)
+    account = file.account
     require_enabled(account)
     provider = providers.get(account.provider)
     if not supports_read_content(provider):
@@ -1599,11 +1605,14 @@ async def serve_from_cache(
     """
     cache = get_media_cache()
     entry = await cache.touch_or_create(file.id, media_fingerprint(file), file.size_bytes)
-    filler = attach_filler(entry, file, account, provider)
-    filler.request(offset)
-    if not await wait_for_cached_offset(entry, filler, offset):
-        CACHE_METRICS["fallbacks"] += 1
-        return None
+    if account.id in cache_cleanup.disconnecting:
+        raise HTTPException(409, "This account is being disconnected")
+    if not media_extents.covers(entry.extents, offset, offset + 1):
+        filler = attach_filler(entry, file, account, provider)
+        filler.request(offset)
+        if not await wait_for_cached_offset(entry, filler, offset):
+            CACHE_METRICS["fallbacks"] += 1
+            return None
     CACHE_METRICS["hits"] += 1
     serve_end = min(
         offset + length,
