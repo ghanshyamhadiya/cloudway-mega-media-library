@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select, true
+from sqlalchemy import delete, select, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
@@ -15,6 +15,7 @@ from app.providers.base import (
     ConnectedIdentity,
     PasswordLoginProvider,
     ProviderError,
+    ProviderSessionError,
     supports_password_login,
 )
 from app.schemas.cloud_account import (
@@ -23,7 +24,7 @@ from app.schemas.cloud_account import (
     CloudCapabilitiesResponse,
     MegaConnectRequest,
 )
-from app.services import throughput
+from app.services import cache_cleanup, media_filler, throughput
 from app.services.credential_encryption import CredentialContext, CredentialEncryptionService
 
 router = APIRouter(prefix="/cloud-accounts", tags=["cloud accounts"])
@@ -360,15 +361,37 @@ async def disconnect_account(
     _: Annotated[None, Depends(require_csrf)],
 ) -> None:
     account = await _owned_account(db, user.id, account_id)
+    if account_id in cache_cleanup.syncing or account_id in cache_cleanup.disconnecting:
+        raise HTTPException(409, "Account is busy. Retry after the current operation finishes.")
+    cache_cleanup.disconnecting.add(account_id)
+    try:
+        await _disconnect(account, db, providers)
+    finally:
+        cache_cleanup.disconnecting.discard(account_id)
+
+
+async def _disconnect(account: CloudAccount, db: Db, providers: Providers) -> None:
+    account_id = account.id
     provider = providers.get(account.provider)
     encryption = CredentialEncryptionService(get_settings().app_secret_key)
+    cached = await cache_cleanup.account_entries(db, account_id)
+    for file_id in cached:
+        await media_filler.stop_filler(file_id)
     session = encryption.decrypt(_credential(account).encrypted_payload, _context(account))
     try:
         await provider.disconnect(session, str(account.id))
+    except ProviderSessionError:
+        # The session has already expired. There is nothing left to revoke.
+        pass
     except ProviderError as exc:
         raise _provider_http_error(exc) from exc
     finally:
         session = ""
         del session
-    await db.delete(account)
+    # Use the schema's cascading foreign keys instead of loading every file,
+    # thumbnail and playback record into the ORM for a large account.
+    cached.update(await cache_cleanup.account_entries(db, account_id))
+    await db.execute(delete(CloudAccount).where(CloudAccount.id == account_id))
     await db.commit()
+    await cache_cleanup.discard_files(cached)
+    throughput.forget(account_id)

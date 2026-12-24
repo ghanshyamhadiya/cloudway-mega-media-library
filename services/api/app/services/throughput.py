@@ -65,5 +65,10 @@ def get(account_id: uuid.UUID) -> ThroughputSample | None:
     return _samples.get(account_id)
 
 
+def forget(account_id: uuid.UUID) -> None:
+    _sums.pop(account_id, None)
+    _samples.pop(account_id, None)
+
+
 def snapshot() -> dict[uuid.UUID, ThroughputSample]:
     return dict(_samples)

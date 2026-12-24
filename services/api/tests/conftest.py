@@ -20,7 +20,7 @@ os.environ.update(
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import NullPool, StaticPool
 
 from app.db.base import Base
 from app.db.session import get_db
@@ -32,6 +32,7 @@ engine = create_async_engine(
     poolclass=StaticPool,
 )
 SessionFactory = async_sessionmaker(engine, expire_on_commit=False)
+POSTGRES_TEST_URL = os.environ.get("CLOUDWAY_TEST_POSTGRES_URL")
 
 
 async def override_db() -> AsyncIterator[AsyncSession]:
@@ -63,7 +64,23 @@ async def isolated_process_state() -> AsyncIterator[None]:
 
 @pytest_asyncio.fixture(autouse=True)
 async def database() -> AsyncIterator[None]:
+    if POSTGRES_TEST_URL:
+        # CI migrates the dedicated database with Alembic. Each request can
+        # commit its own savepoint without committing the outer test transaction.
+        pg = create_async_engine(POSTGRES_TEST_URL, poolclass=NullPool)
+        if pg.dialect.name != "postgresql" or pg.url.database != "cloudway_test":
+            raise RuntimeError("Use a dedicated PostgreSQL database named cloudway_test")
+        async with pg.connect() as connection:
+            transaction = await connection.begin()
+            SessionFactory.configure(bind=connection, join_transaction_mode="create_savepoint")
+            try:
+                yield
+            finally:
+                SessionFactory.configure(bind=engine, join_transaction_mode="conditional_savepoint")
+                await transaction.rollback()
+        return
     async with engine.begin() as connection:
+        await connection.exec_driver_sql("PRAGMA foreign_keys=ON")
         await connection.run_sync(Base.metadata.create_all)
     yield
     async with engine.begin() as connection:

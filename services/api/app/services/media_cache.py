@@ -190,10 +190,6 @@ def _persist(entry: CacheEntry) -> None:
     os.replace(temporary, entry.directory / SIDECAR)
 
 
-async def _remove_tree(directory: Path) -> None:
-    await anyio.to_thread.run_sync(lambda: shutil.rmtree(directory, ignore_errors=True))
-
-
 def _scan_chunks(directory: Path) -> dict[int, int]:
     sizes: dict[int, int] = {}
     for path in directory.glob("*.bin"):
@@ -257,6 +253,7 @@ class MediaCache:
         self._idle_seconds = idle_seconds
         self._clock = clock
         self._entries: dict[uuid.UUID, CacheEntry] = {}
+        self._pending_removals: set[Path] = set()
         # Guards structural changes: opening, releasing, evicting, deleting.
         self._lock = asyncio.Lock()
         self._owner = DirectoryLock(root)
@@ -310,6 +307,10 @@ class MediaCache:
             entry = None
         if entry is None:
             directory = self._root / str(file_id)
+            if directory in self._pending_removals:
+                await self._remove_directory(directory)
+                if directory in self._pending_removals:
+                    raise CacheError("Previous cache data is still in use")
             await anyio.to_thread.run_sync(lambda: directory.mkdir(parents=True, exist_ok=True))
             entry = CacheEntry(
                 file_id=file_id,
@@ -388,8 +389,10 @@ class MediaCache:
             await self.flush(entry)
             return entry
 
-    async def delete(self, file_id: uuid.UUID) -> bool:
+    async def delete(self, file_id: uuid.UUID, *, expected: CacheEntry | None = None) -> bool:
         async with self._lock:
+            if expected is not None and self.get(file_id) is not expected:
+                return False
             return await self._delete_unlocked(file_id)
 
     async def clear(self, *, include_pinned: bool) -> int:
@@ -437,6 +440,8 @@ class MediaCache:
         really watching keeps ``last_access`` fresh with every read.
         """
         async with self._lock:
+            for directory in tuple(self._pending_removals):
+                await self._remove_directory(directory)
             cutoff = self._clock() - self._idle_seconds
             doomed = [
                 entry.file_id
@@ -469,11 +474,11 @@ class MediaCache:
                 try:
                     file_id = uuid.UUID(directory.name)
                 except ValueError:
-                    await _remove_tree(directory)
+                    await self._remove_directory(directory)
                     continue
                 entry = await anyio.to_thread.run_sync(_load, directory, file_id, self._chunk_bytes)
                 if entry is None or not entry.pinned:
-                    await _remove_tree(directory)
+                    await self._remove_directory(directory)
                     continue
                 self._entries[file_id] = entry
 
@@ -492,6 +497,19 @@ class MediaCache:
         await anyio.to_thread.run_sync(_persist, entry)
         entry.last_persist = self._clock()
 
+    async def _remove_directory(self, directory: Path) -> None:
+        """Called under the cache lock. Windows readers may still hold a chunk open."""
+        self._pending_removals.add(directory)
+        try:
+            await anyio.to_thread.run_sync(shutil.rmtree, directory)
+        except FileNotFoundError:
+            if await anyio.to_thread.run_sync(directory.exists):
+                return
+        except OSError:
+            logger.warning("cache_removal_deferred", exc_info=True)
+            return
+        self._pending_removals.discard(directory)
+
     async def _delete_unlocked(self, file_id: uuid.UUID) -> bool:
         entry = self._entries.pop(file_id, None)
         if entry is None:
@@ -501,7 +519,7 @@ class MediaCache:
         # the directory underneath it.
         entry.closed = True
         async with entry.write_lock:
-            await _remove_tree(entry.directory)
+            await self._remove_directory(entry.directory)
         async with entry.changed:
             entry.changed.notify_all()
         return True

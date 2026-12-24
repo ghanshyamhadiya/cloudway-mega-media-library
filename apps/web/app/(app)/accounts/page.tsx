@@ -181,7 +181,7 @@ export default function AccountsPage() {
                   <button
                     type="button"
                     disabled={!account.capabilities.disconnect || disconnectAccount.isPending}
-                    onClick={() => { if (window.confirm(`Disconnect ${account.display_name}?`)) disconnectAccount.mutate(account.id); }}
+                    onClick={() => { if (window.confirm(`Disconnect ${account.display_name}? This removes its local index, watch progress and offline copies. Files on MEGA stay unchanged.`)) disconnectAccount.mutate(account.id); }}
                     className="btn-danger"
                   >
                     {disconnectAccount.isPending ? <span className="reel" aria-hidden="true" /> : <Icon name="logout" size={17} />}{disconnectAccount.isPending ? "Disconnecting…" : "Disconnect"}

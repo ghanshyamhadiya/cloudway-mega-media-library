@@ -14,10 +14,10 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
-from app.db.session import engine
+from app.db.session import AsyncSessionFactory, engine
 from app.providers.base import ProviderError
 from app.providers.mega_service import close_service_providers
-from app.services import media_filler
+from app.services import cache_cleanup, media_filler
 from app.services.media_cache import get_media_cache
 
 configure_logging()
@@ -48,12 +48,22 @@ def origin_is_allowed(origin: str | None) -> bool:
 CACHE_SWEEP_INTERVAL_SECONDS = 60.0
 
 
+async def reconcile_cache() -> None:
+    try:
+        async with AsyncSessionFactory() as db:
+            await cache_cleanup.prune_orphans(db)
+    except Exception:
+        # A database outage is not evidence that local media was deleted.
+        logger.exception("cache_reconciliation_failed")
+
+
 async def sweep_media_cache() -> None:
     while True:
         await asyncio.sleep(CACHE_SWEEP_INTERVAL_SECONDS)
         try:
             await get_media_cache().sweep_idle()
             await media_filler.reap_closed_fillers()
+            await reconcile_cache()
         except Exception:
             logger.exception("media_cache_sweep_failed")
 
@@ -66,6 +76,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         get_media_cache().claim_ownership()
         # Unpinned entries are session data: a restart ends every session.
         await get_media_cache().purge_on_startup()
+        await reconcile_cache()
         sweeper = asyncio.create_task(sweep_media_cache(), name="media-cache-sweeper")
     try:
         yield

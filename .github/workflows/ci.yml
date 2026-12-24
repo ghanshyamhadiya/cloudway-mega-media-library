@@ -35,6 +35,51 @@ jobs:
       - run: mypy app
       - run: pytest --cov=app --cov-report=term-missing
 
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cloudway
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: cloudway_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cloudway -d cloudway_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: services/api
+    env:
+      APP_SECRET_KEY: ci-only-test-secret-at-least-32-characters
+      DATABASE_URL: postgresql+asyncpg://cloudway:ci-only@localhost:5432/cloudway_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: services/api/requirements-dev.lock
+      - run: pip install -r requirements-dev.lock && pip install --no-deps -e .
+      - run: alembic upgrade head
+      - name: Exercise account, sync and cache routes on migrated PostgreSQL
+        run: |
+          CLOUDWAY_TEST_POSTGRES_URL="$DATABASE_URL" pytest -q \
+            tests/test_cloud_accounts.py tests/test_cache_cleanup.py \
+            tests/test_files.py::test_sync_is_idempotent_links_parents_and_tombstones_only_complete_scan \
+            tests/test_media_cache_routes.py::test_cache_endpoints_are_scoped_to_the_owner
+      - name: Restore a fresh database from the migrated schema and verify its revision
+        env:
+          DB_CONTAINER: ${{ job.services.db.id }}
+        run: |
+          docker exec "$DB_CONTAINER" pg_dump -U cloudway -Fc cloudway_test > "$RUNNER_TEMP/db.dump"
+          docker exec "$DB_CONTAINER" createdb -U cloudway cloudway_restore
+          docker exec -i "$DB_CONTAINER" pg_restore -U cloudway --exit-on-error -d cloudway_restore < "$RUNNER_TEMP/db.dump"
+          DATABASE_URL="${DATABASE_URL%/*}/cloudway_restore" alembic current --check-heads
+
   bridge:
     runs-on: ubuntu-latest
     timeout-minutes: 10

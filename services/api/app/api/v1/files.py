@@ -48,7 +48,7 @@ from app.schemas.media import (
     PlaybackResponse,
     SubtitleTrackResponse,
 )
-from app.services import media_extents, media_filler, throughput
+from app.services import cache_cleanup, media_extents, media_filler, throughput
 from app.services.credential_encryption import CredentialContext, CredentialEncryptionService
 from app.services.file_sync import sync_account
 from app.services.media_cache import CacheEntry, CacheError, get_media_cache
@@ -252,7 +252,7 @@ async def mark_account_healthy(db: AsyncSession, account: CloudAccount) -> None:
 
 # Accounts with a sync in progress. Two concurrent full traversals of the same
 # account double the provider load and race each other's tombstoning.
-_syncs_running: set[uuid.UUID] = set()
+_syncs_running = cache_cleanup.syncing
 
 
 @router.post("/cloud-accounts/{account_id}/sync", response_model=SyncResponse)
@@ -263,6 +263,8 @@ async def sync_cloud_account(
     providers: Providers,
     _: Annotated[None, Depends(require_csrf)],
 ) -> SyncResponse:
+    if account_id in cache_cleanup.disconnecting:
+        raise HTTPException(409, "This account is being disconnected")
     if account_id in _syncs_running:
         raise HTTPException(409, "A sync of this account is already running")
     _syncs_running.add(account_id)
@@ -292,8 +294,12 @@ async def run_account_sync(
             max_items=settings.mega_sync_max_items,
             max_folders=settings.mega_sync_max_folders,
         )
+        removed = (
+            await cache_cleanup.account_entries(db, account_id, deleted_only=True)
+            if result.files_tombstoned
+            else set()
+        )
         await db.commit()
-        return SyncResponse(**result.__dict__)
     except Exception as exc:
         await db.rollback()
         account = await owned_account(db, user_id, account_id)
@@ -312,6 +318,9 @@ async def run_account_sync(
         raise HTTPException(503, message) from exc
     finally:
         session = ""
+
+    await cache_cleanup.discard_files(removed)
+    return SyncResponse(**result.__dict__)
 
 
 async def list_items(
@@ -1537,6 +1546,8 @@ CACHE_READ_BYTES = 256 * 1024
 def attach_filler(
     entry: CacheEntry, file: File, account: CloudAccount, provider: ReadContentProvider
 ) -> media_filler.Filler:
+    if account.id in cache_cleanup.disconnecting or entry.closed:
+        raise HTTPException(409, "Media is no longer available for caching")
     return media_filler.ensure_filler(
         get_media_cache(),
         entry,
@@ -1685,6 +1696,8 @@ def cache_status(file_id: uuid.UUID, size_bytes: int, account_id: uuid.UUID) -> 
 
 async def cacheable_file(db: AsyncSession, user_id: uuid.UUID, file_id: uuid.UUID) -> File:
     file = await owned_file(db, user_id, file_id)
+    if file.account_id in cache_cleanup.disconnecting:
+        raise HTTPException(409, "This account is being disconnected")
     if file.media_type not in {"audio", "video"}:
         raise HTTPException(415, "Only audio and video files can be cached")
     if not get_settings().media_cache_enabled:
