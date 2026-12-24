@@ -253,7 +253,7 @@ class MediaCache:
         self._idle_seconds = idle_seconds
         self._clock = clock
         self._entries: dict[uuid.UUID, CacheEntry] = {}
-        self._pending_removals: set[Path] = set()
+        self._pending_removals: dict[Path, int] = {}
         # Guards structural changes: opening, releasing, evicting, deleting.
         self._lock = asyncio.Lock()
         self._owner = DirectoryLock(root)
@@ -273,7 +273,10 @@ class MediaCache:
         return list(self._entries.values())
 
     def total_bytes(self) -> int:
-        return sum(entry.disk_bytes for entry in self._entries.values())
+        # Reserve the previous size until a deferred delete actually succeeds.
+        return sum(entry.disk_bytes for entry in self._entries.values()) + sum(
+            self._pending_removals.values()
+        )
 
     async def open(self, file_id: uuid.UUID, fingerprint: str, size: int) -> CacheEntry:
         """Registers a viewer, creating the entry if needed.
@@ -426,8 +429,9 @@ class MediaCache:
                 key=lambda entry: entry.last_access,
             )
             for entry in candidates:
-                total -= entry.disk_bytes
                 await self._delete_unlocked(entry.file_id)
+                if entry.directory not in self._pending_removals:
+                    total -= entry.disk_bytes
                 if total + needed <= self._max_bytes:
                     return True
             return total + needed <= self._max_bytes
@@ -499,7 +503,7 @@ class MediaCache:
 
     async def _remove_directory(self, directory: Path) -> None:
         """Called under the cache lock. Windows readers may still hold a chunk open."""
-        self._pending_removals.add(directory)
+        self._pending_removals.setdefault(directory, 0)
         try:
             await anyio.to_thread.run_sync(shutil.rmtree, directory)
         except FileNotFoundError:
@@ -508,7 +512,7 @@ class MediaCache:
         except OSError:
             logger.warning("cache_removal_deferred", exc_info=True)
             return
-        self._pending_removals.discard(directory)
+        self._pending_removals.pop(directory, None)
 
     async def _delete_unlocked(self, file_id: uuid.UUID) -> bool:
         entry = self._entries.pop(file_id, None)
@@ -518,7 +522,9 @@ class MediaCache:
         # check; then wait out any write already in progress before removing
         # the directory underneath it.
         entry.closed = True
+        self._pending_removals[entry.directory] = entry.disk_bytes
         async with entry.write_lock:
+            self._pending_removals[entry.directory] = entry.disk_bytes
             await self._remove_directory(entry.directory)
         async with entry.changed:
             entry.changed.notify_all()

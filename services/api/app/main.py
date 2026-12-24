@@ -18,7 +18,7 @@ from app.db.session import AsyncSessionFactory, engine
 from app.providers.base import ProviderError
 from app.providers.mega_service import close_service_providers
 from app.services import cache_cleanup, media_filler
-from app.services.media_cache import get_media_cache
+from app.services.media_cache import CacheError, get_media_cache
 
 configure_logging()
 logger = logging.getLogger("app.error")
@@ -133,6 +133,14 @@ async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
         error_body(request, code, str(exc.detail)),
         status_code=exc.status_code,
         headers=exc.headers,
+    )
+
+
+@app.exception_handler(CacheError)
+async def cache_error(request: Request, exc: CacheError) -> JSONResponse:
+    return JSONResponse(
+        error_body(request, "CACHE_UNAVAILABLE", "Media cache is busy. Please retry."),
+        status_code=503,
     )
 
 

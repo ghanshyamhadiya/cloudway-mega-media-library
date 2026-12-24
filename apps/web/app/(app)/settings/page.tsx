@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AppearanceSettings } from "@/components/appearance-settings";
+import { CacheSettings } from "@/components/cache-settings";
 import { Icon, type IconName } from "@/components/icons";
 
 const security: Array<{ icon: IconName; title: string; copy: string; status: string }> = [
@@ -22,6 +23,7 @@ export default function SettingsPage() {
       <div className="mt-6">
         <AppearanceSettings />
       </div>
+      <CacheSettings />
 
       <section className="mt-4 grid gap-3 lg:grid-cols-3" aria-label="Security status">
         {security.map((item, index) => (
@@ -63,19 +65,6 @@ export default function SettingsPage() {
               Open file index <Icon name="arrow" size={18} />
             </Link>
           </div>
-        </div>
-      </section>
-
-      <section className="surface-card mt-4 flex items-start gap-3 rounded-xl p-4 sm:p-6">
-        <span className="mt-0.5 shrink-0 text-[var(--muted-strong)]">
-          <Icon name="settings" size={18} />
-        </span>
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold">No placeholder preferences</h2>
-          <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
-            Theme, notification, storage, and provider toggles are intentionally absent until their behavior is
-            implemented end to end.
-          </p>
         </div>
       </section>
     </main>

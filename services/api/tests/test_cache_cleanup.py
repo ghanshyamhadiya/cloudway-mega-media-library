@@ -35,8 +35,11 @@ async def test_locked_directory_is_retried_on_next_sweep(
         patch.setattr(shutil, "rmtree", locked)
         await cache.delete(entry.file_id)
         assert entry.closed and entry.directory.exists()
+        assert cache.total_bytes() == 4
+        assert not await cache.ensure_space(cache.max_bytes, frozenset())
     await cache.sweep_idle()
     assert not entry.directory.exists()
+    assert cache.total_bytes() == 0
 
 
 async def test_cleanup_cannot_delete_replacement_entry(cache: MediaCache) -> None:

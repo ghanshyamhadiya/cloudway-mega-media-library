@@ -374,6 +374,35 @@ CI checks these services with a fresh database. Live MEGA login, sync and
 playback require separate testing. Keep a single API worker and replica.
 The example database credentials and HTTP settings are for local use only.
 
+### Cache cleanup
+
+In **Settings → Media storage**, review the bytes used by your temporary
+and offline media. The maximum is shared across users. Clearing temporary
+files can interrupt playback. Disconnecting an account also removes its
+offline copies and watch progress. If a sync is in progress, wait for it to
+finish and retry the disconnect. A failed provider logout leaves the account
+available to retry.
+
+At startup and once a minute, Cloudway checks cached file IDs against the
+database. Entries without a live file are removed, including old pins.
+Temporary database failures defer this check. Files held open by another
+process are retried on the next sweep. Use a separate cache directory for
+each database so unrelated libraries cannot be mistaken for stale entries.
+
+### PostgreSQL integration checks
+
+The `postgres` job in `.github/workflows/ci.yml` uses an isolated PostgreSQL
+17 service. To run its HTTP tests locally, use a dedicated empty database
+named `cloudway_test`. From `services/api`, set `DATABASE_URL` to the test
+database's asyncpg URL and `ALEMBIC_DATABASE_URL` to its psycopg URL. Check
+both targets before running `alembic upgrade head`. Set
+`CLOUDWAY_TEST_POSTGRES_URL` to the same asyncpg URL for the selected pytest
+command in CI. Unset the test overrides afterwards. Each test uses an outer
+transaction that rolls back at teardown.
+
+The CI restore check uses synthetic data. Keep separate backups of your
+actual database and application secret.
+
 ---
 
 ## 10. Resetting (destructive)

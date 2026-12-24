@@ -7,6 +7,7 @@ import uuid
 from collections import defaultdict
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
+from itertools import batched
 from pathlib import PurePosixPath
 from typing import Annotated, Literal, cast
 from urllib.parse import quote
@@ -1836,16 +1837,20 @@ async def owned_cached_files(db: AsyncSession, user_id: uuid.UUID) -> list[File]
     cached_ids = [entry.file_id for entry in get_media_cache().entries()]
     if not cached_ids:
         return []
-    result = await db.execute(
-        select(File)
-        .join(CloudAccount)
-        .where(
-            File.id.in_(cached_ids),
-            File.deleted_at.is_(None),
-            CloudAccount.user_id == user_id,
+    files: list[File] = []
+    for batch in batched(cached_ids, 500):
+        files.extend(
+            await db.scalars(
+                select(File)
+                .join(CloudAccount)
+                .where(
+                    File.id.in_(batch),
+                    File.deleted_at.is_(None),
+                    CloudAccount.user_id == user_id,
+                )
+            )
         )
-    )
-    return list(result.scalars())
+    return files
 
 
 @router.get("/cache", response_model=CacheSummaryResponse)

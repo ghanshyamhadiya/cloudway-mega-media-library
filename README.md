@@ -27,7 +27,7 @@ own disk instead of waiting on MEGA for every second of video.
   <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white">
 </p>
 <p>
-  <img alt="901 tests passing" src="https://img.shields.io/badge/tests-901_passing-2EA043?style=flat-square">
+  <a href="actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/ghanshyamhadiya/cloudway-mega-media-library/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <img alt="strict types" src="https://img.shields.io/badge/types-strict-3178C6?style=flat-square">
   <img alt="read-only by design" src="https://img.shields.io/badge/cloud_access-read--only-F59E0B?style=flat-square">
   <img alt="license: none yet" src="https://img.shields.io/badge/license-not_chosen-lightgrey?style=flat-square">
@@ -104,7 +104,7 @@ raw numbers are in [`docs/playback-performance.md`](docs/playback-performance.md
 | Same file once its media details are known | 74.0 s | **17 ms** |
 | Playing back cached parts of a video | ~1.4 MiB/s (MEGA's delivery rate) | **82 MiB/s** (local disk) |
 | Cached bytes compared with a direct MEGA read | — | **Byte-identical** (SHA-256) |
-| Automated tests | — | **901 passing** (99 web, 751 API, 51 bridge) |
+| Automated tests | — | **913 tests** (101 web, 760 API, 52 bridge) |
 
 > The cache and start-plan changes made after those measurements (longer
 > provider requests, a warm start on opening the player, a smarter fallback)
@@ -255,7 +255,12 @@ honest about waits:
   has failed or the cache is full.
 - **Session-only by default.** The cache is limited to 20 GiB, least recently
   used entries are evicted first, and a file's cache is deleted when its player
-  closes. **Keep offline** saves a whole file permanently.
+  closes. **Keep offline** retains a file across restarts while it remains indexed.
+- **Settings → Media storage** shows your cached bytes and lets you clear
+  temporary files while keeping offline copies. Disconnecting an account
+  removes its index, credentials, progress and local copies. A completed
+  sync removes cached copies of files that disappeared from the provider.
+  Neither operation deletes files from MEGA.
 - **Smart start.** When the measured speed can't sustain a video, the player
   works out the wait needed for uninterrupted playback and offers **Wait for
   smooth playback** (a live countdown that starts playback by
@@ -582,9 +587,9 @@ The versioned API lives under `/api/v1`. Interactive documentation is served at
 
 | Suite | Tests | Also enforced |
 |---|---|---|
-| Web app | 99 (Vitest) | ESLint with zero warnings, TypeScript strict, production build |
-| API | 751 (pytest) | ruff lint and format, mypy strict |
-| MEGA bridge | 51 (pytest) | ruff |
+| Web app | 101 (Vitest) | ESLint with zero warnings, TypeScript strict, production build |
+| API | 760 (pytest) | ruff lint and format, mypy strict |
+| MEGA bridge | 52 (pytest) | ruff |
 
 The unit tests use mocks and an in-memory SQLite database. CI also applies
 migrations to a fresh PostgreSQL database during the Compose smoke test.
@@ -594,11 +599,14 @@ brute-force reference models. For example, the cache's byte-range arithmetic has
 histories, and the buffering wait is compared with a byte-by-byte simulation
 across 500 random layouts.
 
-CI (GitHub Actions) runs four jobs on every push and pull request: the API
+CI (GitHub Actions) runs five jobs on every push and pull request: the API
 (lint, format, types, tests with coverage, installed from the lockfile), the
 MEGA bridge (on the Python version of its image), the web app (lint, types,
-tests, build) and a Compose job that builds the images, starts the stack,
-checks API readiness and fetches the web homepage. Dependabot proposes dependency updates weekly.
+tests, build), a Compose smoke test and a PostgreSQL 17 integration job.
+The PostgreSQL job reruns selected tests against the Alembic schema, including
+a 1,000-file sync and disconnect. It also restores a dump into a separate
+database and checks the migration revision and a synthetic record. These
+reruns are included only once in the counts above. Dependabot proposes dependency updates weekly.
 
 ---
 
