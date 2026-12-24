@@ -225,7 +225,13 @@ async def test_disconnect_posts_logout() -> None:
         seen.append(request)
         return httpx.Response(204)
 
-    await provider(handler).disconnect(SESSION, ACCOUNT_KEY)
+    instance = MegaServiceProvider(
+        BASE_URL, 30, httpx.MockTransport(handler), shared_streaming=True
+    )
+    client = await instance._acquire_stream_client(ACCOUNT_KEY)
+    await instance._release_stream_client(ACCOUNT_KEY, client)
+    await instance.disconnect(SESSION, ACCOUNT_KEY)
+    assert client.is_closed and ACCOUNT_KEY not in instance._stream_clients
 
     assert str(seen[0].url) == f"{BASE_URL}/logout"
     assert json.loads(seen[0].content.decode()) == {

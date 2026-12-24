@@ -50,6 +50,8 @@ def warm_bridge(
             )
         if command == "mega-login":
             return mega.CommandResult(1, "", "")
+        if command == "mega-logout" and getattr(state, "logout_failed", False):
+            return mega.CommandResult(1, "", "synthetic-session")
         if command == "mega-webdav":
             return mega.CommandResult(
                 0, "http://127.0.0.1:43123/capability/file.mp4", ""
@@ -176,6 +178,19 @@ def test_check_bypasses_auth_ttl_and_logout_invalidates(
     assert state.commands.count("mega-whoami") == 2
     assert state.api.post("/logout", json=state.payload).status_code == 204
     assert not mega._webdav_urls and not mega._verified_sessions
+    assert state.clients[0].is_closed and not mega._content_clients
+
+
+def test_failed_logout_returns_a_retryable_error(warm_bridge: SimpleNamespace) -> None:
+    state = warm_bridge
+    state.logout_failed = True
+    response = state.api.post("/logout", json=state.payload)
+    assert response.status_code == 502
+    assert "synthetic-session" not in response.text
+    assert state.commands[-1] == "mega-quit"
+    assert not mega._verified_sessions
+    state.logout_failed = False
+    assert state.api.post("/logout", json=state.payload).status_code == 204
 
 
 def test_shutdown_closes_pooled_clients(warm_bridge: SimpleNamespace) -> None:

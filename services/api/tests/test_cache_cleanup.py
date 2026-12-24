@@ -18,8 +18,8 @@ from app.services.media_cache import MediaCache
 from tests.conftest import SessionFactory
 from tests.test_files import setup_account
 from tests.test_media_cache_routes import CachingProvider, eventually, video
-
-pytest_plugins = ("tests.test_media_cache_routes",)
+from tests.test_media_cache_routes import cache as cache
+from tests.test_media_cache_routes import provider as provider
 
 
 async def test_locked_directory_is_retried_on_next_sweep(

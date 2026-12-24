@@ -175,6 +175,10 @@ class MegaServiceProvider:
 
     async def disconnect(self, session: str, account_key: str) -> None:
         await self._post("/logout", {"account_key": account_key, "session": session})
+        pooled = self._stream_clients.get(account_key)
+        if pooled is not None and pooled[1] == 0:
+            del self._stream_clients[account_key]
+            await pooled[0].aclose()
 
     async def list_root(self, session: str, account_key: str) -> list[ProviderItem]:
         return await self.list_folder(session, account_key, "/")

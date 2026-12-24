@@ -71,14 +71,18 @@ jobs:
             tests/test_cloud_accounts.py tests/test_cache_cleanup.py \
             tests/test_files.py::test_sync_is_idempotent_links_parents_and_tombstones_only_complete_scan \
             tests/test_media_cache_routes.py::test_cache_endpoints_are_scoped_to_the_owner
-      - name: Restore a fresh database from the migrated schema and verify its revision
+      - name: Restore a fresh database and verify the migration revision and a synthetic record
         env:
           DB_CONTAINER: ${{ job.services.db.id }}
         run: |
+          docker exec "$DB_CONTAINER" psql -U cloudway -d cloudway_test -v ON_ERROR_STOP=1 -c \
+            "INSERT INTO cloudway_users (id,email,password_hash,display_name,status) VALUES (gen_random_uuid(),'restore@example.test','disabled','Restore check','inactive')"
           docker exec "$DB_CONTAINER" pg_dump -U cloudway -Fc cloudway_test > "$RUNNER_TEMP/db.dump"
           docker exec "$DB_CONTAINER" createdb -U cloudway cloudway_restore
           docker exec -i "$DB_CONTAINER" pg_restore -U cloudway --exit-on-error -d cloudway_restore < "$RUNNER_TEMP/db.dump"
           DATABASE_URL="${DATABASE_URL%/*}/cloudway_restore" alembic current --check-heads
+          docker exec "$DB_CONTAINER" psql -U cloudway -d cloudway_restore -Atc \
+            "SELECT display_name FROM cloudway_users WHERE email='restore@example.test'" | grep -Fx 'Restore check'
 
   bridge:
     runs-on: ubuntu-latest

@@ -1385,7 +1385,16 @@ async def logout(payload: SessionRequest) -> Response:
         home = account_home(payload.account_key)
         try:
             if await ensure_authenticated(home, session) is not None:
-                await run_command("mega-logout", home=home, sensitive=(session,))
+                result = await run_command("mega-logout", home=home, sensitive=(session,))
+                if result.returncode != 0:
+                    raise HTTPException(
+                        status_code=status.HTTP_502_BAD_GATEWAY,
+                        detail="MEGA logout failed. Retry disconnecting the account.",
+                    )
         finally:
             await stop_server(home)
+        pooled = _content_clients.get(home)
+        if pooled is not None and pooled[1] == 0:
+            del _content_clients[home]
+            await pooled[0].aclose()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
