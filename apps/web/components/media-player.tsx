@@ -206,7 +206,8 @@ export function MediaPlayer({
   // picture keeps playing and the rest of the app is usable around it.
   const [docked, setDocked] = useState(false);
   const [popupBlocked, setPopupBlocked] = useState(false);
-  const [scrubbing, setScrubbing] = useState(false);
+  const [scrubTime, setScrubTime] = useState<number | null>(null);
+  const scrubbing = scrubTime !== null;
   const [hoverRatio, setHoverRatio] = useState<number | null>(null);
   const [skipHint, setSkipHint] = useState<{ seconds: number; id: number } | null>(null);
   const [metadataLoaded, setMetadataLoaded] = useState(false);
@@ -260,7 +261,7 @@ export function MediaPlayer({
     : descriptor?.diagnostic.width && descriptor.diagnostic.height
       ? descriptor.diagnostic.width / descriptor.diagnostic.height
       : 16 / 9;
-  const progress = duration > 0 ? Math.min(currentTime / duration, 1) : 0;
+  const progress = duration > 0 ? Math.min((scrubTime ?? currentTime) / duration, 1) : 0;
   const displayDuration = transcode
     ? (descriptor.diagnostic.duration_ms ?? 0) / 1000
     : duration;
@@ -410,6 +411,7 @@ export function MediaPlayer({
     enabled: settingsOpen || native,
     refetchInterval: (query) => {
       const status = query.state.data;
+      if (startGate) return 2_000;
       return status && status.cached_bytes < status.size_bytes ? 5_000 : false;
     },
   });
@@ -417,20 +419,21 @@ export function MediaPlayer({
   // Metadata gives the exact duration; the probe covers the moments before it.
   const planDuration = duration > 0 ? duration : (descriptor?.diagnostic.duration_ms ?? 0) / 1000;
   const planFrom = useCallback(
-    (target: number, status: CacheStatus | undefined) =>
+    (target: number, status: CacheStatus | undefined, seconds = planDuration) =>
       planStart({
         sizeBytes,
-        durationSeconds: planDuration,
+        durationSeconds: seconds,
+        playbackRate: rate,
         startSeconds: target,
         bytesPerSecond: status?.throughput_bytes_per_second ?? null,
         extents: status?.extents ?? [],
       }),
-    [planDuration, sizeBytes],
+    [planDuration, rate, sizeBytes],
   );
   const prefetch = useCallback(
-    (target: number) => {
-      if (!sizeBytes || planDuration <= 0) return;
-      const offset = Math.min(byteAt(target, sizeBytes, planDuration), sizeBytes - 1);
+    (target: number, seconds = planDuration) => {
+      if (!sizeBytes || seconds <= 0) return;
+      const offset = Math.min(byteAt(target, sizeBytes, seconds), sizeBytes - 1);
       void Promise.resolve(
         api<CacheStatus>(`/files/${item.id}/cache/prefetch`, { method: "POST", body: JSON.stringify({ offset }) }),
       )
@@ -451,23 +454,40 @@ export function MediaPlayer({
       if (!media) return;
       let status = queryClient.getQueryData<CacheStatus>(["file-cache", item.id]);
       if (native) {
+        // Share the opening status request. A slow advisory lookup should
+        // never hold up the first frame indefinitely.
+        let timer: number | undefined;
         try {
-          status = await api<CacheStatus>(`/files/${item.id}/cache`);
-          queryClient.setQueryData(["file-cache", item.id], status);
+          status = await Promise.race([
+            queryClient.fetchQuery({
+              queryKey: ["file-cache", item.id],
+              queryFn: () => api<CacheStatus>(`/files/${item.id}/cache`),
+              staleTime: 1_000,
+              retry: false,
+            }),
+            new Promise<CacheStatus | undefined>((resolve) => {
+              timer = window.setTimeout(() => resolve(status), 300);
+            }),
+          ]);
         } catch {
           // Planning is advisory; a failed status read must never block playback.
+        } finally {
+          window.clearTimeout(timer);
         }
       }
-      const plan = native ? planFrom(target, status) : ({ kind: "unknown" } as const);
+      if (!mounted.current || mediaRef.current !== media) return;
+      // React has not committed setDuration yet during loadedmetadata.
+      const seconds = latestDuration.current || planDuration;
+      const plan = native ? planFrom(target, status, seconds) : ({ kind: "unknown" } as const);
       if (plan.kind === "wait" && mounted.current) {
         setStartGate({ phase: "choosing", target, initialWait: plan.waitSeconds });
         // Start filling from the right place while the viewer reads the choice.
-        prefetch(target);
+        prefetch(target, seconds);
         return;
       }
       void media.play().catch(() => onStateChange("error"));
     },
-    [item.id, native, onStateChange, planFrom, prefetch, queryClient],
+    [item.id, native, onStateChange, planDuration, planFrom, prefetch, queryClient],
   );
 
   // The filler gives up after repeated provider failures. Measured on
@@ -477,31 +497,17 @@ export function MediaPlayer({
   const fillerStopped = native && Boolean(cacheQuery.data?.failed);
   const gatePlan = startGate && cacheQuery.data ? planFrom(startGate.target, cacheQuery.data) : null;
   const gateWait = gatePlan?.kind === "wait" ? gatePlan.waitSeconds : startGate?.initialWait ?? 0;
-  const gateTarget = startGate?.target ?? null;
+  const gateReady = gatePlan?.kind === "ready";
   useEffect(() => {
-    // While held, poll the cache and re-plan on every answer, so the estimate
-    // self-corrects as the provider speeds up or slows down and playback
-    // begins the moment a smooth run is possible. Only a positive "ready"
-    // starts it: missing data keeps waiting rather than starting into a stall.
-    if (gateTarget === null) return;
-    let cancelled = false;
-    const poll = window.setInterval(async () => {
-      try {
-        const status = await api<CacheStatus>(`/files/${item.id}/cache`);
-        if (cancelled) return;
-        queryClient.setQueryData(["file-cache", item.id], status);
-        if (planFrom(gateTarget, status).kind !== "ready") return;
-        setStartGate(null);
-        void mediaRef.current?.play().catch(() => onStateChange("error"));
-      } catch {
-        // A missed poll just means the next one decides.
-      }
-    }, 2_000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(poll);
-    };
-  }, [gateTarget, item.id, onStateChange, planFrom, queryClient]);
+    // One polling loop serves the timeline and the start gate. A missing
+    // measurement is not permission to start unless the rest is on disk.
+    if (!gateReady) return;
+    const media = mediaRef.current;
+    if (!media) return;
+    void media.play().then(() => {
+      if (mounted.current && mediaRef.current === media) setStartGate(null);
+    }).catch(() => onStateChange("error"));
+  }, [gateReady, onStateChange]);
 
   const startAnyway = useCallback(() => {
     setStartGate(null);
@@ -885,10 +891,11 @@ export function MediaPlayer({
     return () => window.removeEventListener("keydown", handleKey);
   }, [canSeek, closePlayer, navigate, neighborsQuery.data, seekBy, toggleFullscreen, toggleMute, togglePlay, togglePopup, isVideo, popup, docked, setDock, settingsOpen, revealChrome]);
 
-  function seekToRatio(ratio: number) {
+  function seekToTime(seconds: number) {
     const media = mediaRef.current;
     if (!canSeek || !media || !Number.isFinite(media.duration)) return;
-    media.currentTime = Math.min(Math.max(0, ratio * media.duration), media.duration);
+    media.currentTime = Math.min(Math.max(0, seconds), media.duration);
+    setCurrentTime(media.currentTime);
   }
 
   function pointerRatio(clientX: number) {
@@ -1328,7 +1335,26 @@ export function MediaPlayer({
                 <div ref={trackRef} className={`player-track-wrap ${scrubbing ? "is-active" : ""}`} onPointerMove={(event) => setHoverRatio(pointerRatio(event.clientX))} onPointerLeave={() => setHoverRatio(null)}>
                   <div className="player-track"><span className="player-buffer" style={{ transform: `scaleX(${buffered})` }} />{cachedSegments.map(([start, end]) => <span key={start} className="player-cached" data-testid="cached-segment" style={{ left: `${start * 100}%`, width: `${(end - start) * 100}%` }} />)}<span className="player-played" style={{ transform: `scaleX(${progress})` }} /><span className="player-thumb" style={{ left: `${progress * 100}%` }} /></div>
                   {hoverRatio !== null && duration > 0 && <span className="player-tooltip" style={{ left: `${hoverRatio * 100}%` }}>{formatTime(hoverRatio * duration)}</span>}
-                  <input aria-label="Seek" type="range" min={0} max={duration || 0} step="0.1" value={Math.min(currentTime, duration || 0)} onChange={(event) => seekToRatio(Number(event.target.value) / (duration || 1))} onPointerDown={() => setScrubbing(true)} onPointerUp={() => setScrubbing(false)} className="player-scrub" />
+                  <input
+                    aria-label="Seek" type="range" min={0} max={duration || 0} step="0.1"
+                    value={Math.min(scrubTime ?? currentTime, duration || 0)}
+                    onChange={(event) => {
+                      const target = Number(event.currentTarget.value);
+                      if (scrubbing) setScrubTime(target);
+                      else seekToTime(target);
+                    }}
+                    onPointerDown={(event) => {
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                      setScrubTime(currentTime);
+                    }}
+                    onPointerUp={(event) => {
+                      if (scrubbing) seekToTime(Number(event.currentTarget.value));
+                      setScrubTime(null);
+                    }}
+                    onPointerCancel={() => setScrubTime(null)}
+                    onLostPointerCapture={() => setScrubTime(null)}
+                    className="player-scrub"
+                  />
                 </div>
               )}
               {/* One nowrap row. Secondary controls drop out by container width
@@ -1346,7 +1372,7 @@ export function MediaPlayer({
                   <GlassButton label={muted ? "Unmute" : "Mute"} icon={muted || volume === 0 ? "muted" : "volume"} onClick={toggleMute} />
                   <input aria-label="Volume" type="range" min={0} max={1} step="0.05" value={muted ? 0 : volume} onChange={(event) => { const next = Number(event.target.value); const media = mediaRef.current; if (media) { media.volume = next; media.muted = next === 0; } }} className="player-volume" style={{ "--fill": `${(muted ? 0 : volume) * 100}%` } as React.CSSProperties} />
                 </div>
-                <span className="numeric shrink-0 text-xs text-white/85">{formatTime(currentTime)}<span className="text-white/40"> / {formatTime(displayDuration)}</span></span>
+                <span className="numeric shrink-0 text-xs text-white/85">{formatTime(scrubTime ?? currentTime)}<span className="text-white/40"> / {formatTime(displayDuration)}</span></span>
                 {transcode && <span className="player-mode-badge player-optional-extra">Live conversion · Not seekable</span>}
                 <div className="ml-auto flex shrink-0 items-center gap-1.5">
                   {popupSupported && <GlassButton className="player-dock-hide" label={popup ? "Exit popup" : "Play in popup"} icon="popup" onClick={() => void togglePopup()} />}

@@ -70,6 +70,8 @@ class Filler:
         self.stalled_on_space = False
         self._retarget = asyncio.Event()
         self._task: asyncio.Task[None] | None = None
+        self._fetch_task: asyncio.Task[int] | None = None
+        self._reading = False
 
     @property
     def active(self) -> bool:
@@ -89,6 +91,10 @@ class Filler:
         position = self.position
         if position is None or not position <= offset < position + RETARGET_SLACK_BYTES:
             self._retarget.set()
+            # A seek should not wait for a stalled, obsolete network read.
+            # Let disk writes and provider teardown finish normally.
+            if self._reading and self._fetch_task and not self._fetch_task.cancelling():
+                self._fetch_task.cancel()
         # A filler that finished or gave up can be revived by a new request, so
         # a transient provider outage heals as soon as playback asks again.
         if not self.active:
@@ -97,7 +103,10 @@ class Filler:
     def prioritise(self, offset: int) -> None:
         """Marks ``offset`` as the playback position and fills from it."""
         self.anchor = offset
-        self.request(offset)
+        # A cached resume point can still have a hole immediately ahead.
+        gap = media_extents.first_gap(self.entry.extents, offset, self.entry.size)
+        if gap is not None:
+            self.request(gap[0])
 
     async def stop(self) -> None:
         task = self._task
@@ -139,14 +148,29 @@ class Filler:
                 await self._wait_for_retarget(IDLE_POLL_SECONDS)
                 continue
             self.stalled_on_space = False
+            if self._retarget.is_set():
+                continue
             code: str | None = None
+            self.position = start
+            self._fetch_task = asyncio.create_task(self._fetch(start, fetch_end))
             try:
-                written = await self._fetch(start, fetch_end)
+                written = await self._fetch_task
+            except asyncio.CancelledError:
+                # Only an explicitly superseded fetch can be retried. Shutdown
+                # and cache release cancel the parent too and must propagate.
+                if not self._retarget.is_set() or (self._task and self._task.cancelling()):
+                    raise
+                failures = 0
+                continue
             except CacheEntryClosedError:
                 return
             except ProviderError as exc:
                 written = 0
                 code = exc.code
+            finally:
+                self._fetch_task = None
+                self.position = None
+                self._reading = False
             # An empty answer with no error would otherwise re-request the same
             # range forever, so it counts as a failure and backs off too.
             if code is not None or (written == 0 and not self._retarget.is_set()):
@@ -192,11 +216,12 @@ class Filler:
         # run loop sees the remaining gap and waits for space.
         admitted = min(end, start + FETCH_WINDOW_BYTES)
         try:
+            self._reading = True
             async with self._provider.content_stream(
                 session, str(self._account_id), self._path, start, end - start
             ) as chunks:
-                self.position = start
                 async for chunk in chunks:
+                    self._reading = False
                     if entry.closed:
                         raise CacheEntryClosedError(str(entry.file_id))
                     # Never write past the window, whatever the provider sends.
@@ -216,6 +241,8 @@ class Filler:
                         if not await self._admit(step):
                             break
                         admitted += step
+                    self._reading = True
+                self._reading = False
         finally:
             session = ""
             self.position = None

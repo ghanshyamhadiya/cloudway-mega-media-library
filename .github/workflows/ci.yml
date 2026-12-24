@@ -115,6 +115,20 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Decode video and seek in Chrome against a delayed test provider
+        run: |
+          pip install -r services/api/requirements-dev.lock
+          pip install "playwright==1.57.0" "imageio-ffmpeg==0.6.0"
+          cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/
+          HOSTNAME=127.0.0.1 node apps/web/.next/standalone/apps/web/server.js &
+          web_pid=$!
+          trap 'kill "$web_pid" || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/ -o /dev/null
+          cd services/api
+          python -m tests.playback_smoke
 
   images:
     # Exercise the shipped images together on a disposable Compose network.

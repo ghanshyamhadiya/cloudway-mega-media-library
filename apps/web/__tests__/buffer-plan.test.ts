@@ -142,6 +142,18 @@ describe("planStart", () => {
     expect(planStart({ ...film, durationSeconds: 0, bytesPerSecond: 1e6 })).toEqual({ kind: "unknown" });
   });
 
+  it("does not wait for a speed sample when the remaining media is on disk", () => {
+    expect(planStart({ ...film, startSeconds: 984, bytesPerSecond: null, extents: [[1.5e9, 3e9]] })).toEqual({ kind: "ready" });
+  });
+
+  it("reserves more headroom at double speed without moving the resume byte", () => {
+    const base = { ...film, startSeconds: 984, bytesPerSecond: 2e6 };
+    expect(planStart(base).kind).toBe("ready");
+    const fast = planStart({ ...base, playbackRate: 2 });
+    expect(fast.kind).toBe("wait");
+    expect(fast.kind === "wait" && fast.waitSeconds).toBeCloseTo(6 + 1.5e9 / 1.7e6 - 492);
+  });
+
   it("starts straight away when the link comfortably outpaces playback", () => {
     // Only the unavoidable first-byte latency remains, which is ordinary loading.
     expect(planStart({ ...film, bytesPerSecond: 10e6 })).toEqual({ kind: "ready" });

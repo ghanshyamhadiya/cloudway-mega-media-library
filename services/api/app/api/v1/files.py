@@ -72,7 +72,9 @@ _transcode_watchdogs: dict[str, asyncio.Task[None]] = {}
 # Fast start: a confirmed container header answers /playback optimistically while
 # the real ffprobe runs in the background. The task set keeps strong references
 # so an unreferenced task cannot be collected mid-flight.
-_HEADER_PROBE_BYTES = 64 * 1024
+# Container detection checks the WebM magic or MP4 box type and major brand.
+_HEADER_PROBE_BYTES = 12
+_HEADER_SHARE_SECONDS = 1.0
 _HEADER_PROBEABLE_EXTENSIONS = frozenset({"mp4", "m4v", "webm"})
 _MP4_BRANDS = frozenset(
     {
@@ -671,16 +673,34 @@ def header_confirms_container(extension: str | None, header: bytes) -> bool:
 
 
 async def read_container_header(
-    provider: ReadContentProvider, session: str, account_id: uuid.UUID, path: str
+    provider: ReadContentProvider, session: str, account_id: uuid.UUID, file: File
 ) -> bytes:
-    """Reads just enough of the file head to confirm its container."""
+    """Reuse the opening range, with a bounded fallback for stalled fills."""
+    length = min(file.size_bytes, _HEADER_PROBE_BYTES)
+    if length <= 0:
+        return b""
+    if get_settings().media_cache_enabled:
+        cache = get_media_cache()
+        entry = cache.get(file.id)
+        if entry is not None and entry.fingerprint == media_fingerprint(file):
+            filler = media_filler.filler_for(file.id)
+            try:
+                if filler and filler.active and filler.target == 0:
+                    async with asyncio.timeout(_HEADER_SHARE_SECONDS), entry.changed:
+                        await entry.changed.wait_for(
+                            lambda: entry.closed or media_extents.covers(entry.extents, 0, length)
+                        )
+                if not entry.closed and media_extents.covers(entry.extents, 0, length):
+                    return await cache.read(entry, 0, length)
+            except (TimeoutError, CacheError, OSError, ValueError):
+                pass
     data = bytearray()
     async with provider.content_stream(
-        session, str(account_id), path, 0, _HEADER_PROBE_BYTES
+        session, str(account_id), file.path_display, 0, length
     ) as chunks:
         async for chunk in chunks:
             data.extend(chunk)
-            if len(data) >= _HEADER_PROBE_BYTES:
+            if len(data) >= length:
                 break
     return bytes(data)
 
@@ -805,7 +825,7 @@ async def ensure_diagnostic(
                     cast(ReadContentProvider, provider),
                     session,
                     account.id,
-                    file.path_display,
+                    file,
                 ),
             )
         ):
@@ -839,9 +859,13 @@ async def warm_cache_for_playback(
     if (
         not get_settings().media_cache_enabled
         or file.size_bytes <= 0
-        or get_media_cache().get(file.id) is not None
         or not supports_read_content(provider)
     ):
+        return False
+    # /cache/open can win the race with /playback and create an empty entry.
+    # A viewer registration alone is not a running download.
+    existing = get_media_cache().get(file.id)
+    if existing is not None and (existing.extents or media_filler.filler_for(file.id)):
         return False
     diagnostic = await db.get(FileMediaDiagnostic, file.id)
     if diagnostic is not None and diagnostic.fingerprint == media_fingerprint(file):

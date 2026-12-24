@@ -311,6 +311,33 @@ describe("MediaPlayer start plan", () => {
     return video;
   }
 
+  it("commits one seek on release and discards a cancelled drag", async () => {
+    answerCache({ throughput_bytes_per_second: 10e6 });
+    const { baseElement } = renderPlayer({ item: film });
+    const video = await loadMetadata(baseElement);
+    const slider = screen.getByRole("slider", { name: "Seek" });
+    fireEvent.pointerDown(slider);
+    fireEvent.change(slider, { target: { value: "12" } });
+    fireEvent.change(slider, { target: { value: "50" } });
+    expect(video.currentTime).toBe(0);
+    fireEvent.pointerUp(slider);
+    expect(video.currentTime).toBe(50);
+    fireEvent.pointerDown(slider);
+    fireEvent.change(slider, { target: { value: "80" } });
+    fireEvent.pointerCancel(slider);
+    expect(video.currentTime).toBe(50);
+    fireEvent.change(slider, { target: { value: "60" } });
+    expect(video.currentTime).toBe(60);
+  });
+
+  it("starts despite an unresponsive advisory cache endpoint", async () => {
+    cacheMock.mockImplementation(() => new Promise(() => {}));
+    const { baseElement } = renderPlayer({ item: film });
+    await loadMetadata(baseElement);
+    await waitFor(() => expect(HTMLMediaElement.prototype.play).toHaveBeenCalled());
+    expect(cacheMock.mock.calls.filter(([path]) => path.endsWith("/cache"))).toHaveLength(1);
+  });
+
   it("plays straight away when the provider outpaces playback", async () => {
     answerCache({ throughput_bytes_per_second: 10e6 });
     const { baseElement } = renderPlayer({ item: film });

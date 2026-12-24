@@ -156,6 +156,70 @@ async def test_a_bounded_range_is_answered_exactly(
     assert response.headers["content-range"] == f"bytes 130-199/{SIZE}"
 
 
+async def test_registered_viewer_shares_opening_bytes_with_descriptor(
+    client: AsyncClient,
+    provider: CachingProvider,
+    cache: MediaCache,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    provider.source = b"\x00\x00\x00\x20ftypisom" + provider.source[12:]
+    monkeypatch.setattr(files_api, "schedule_background_probe", lambda *_: None)
+    csrf, video_id = await video(client)
+    url = f"/api/v1/files/{video_id}"
+    await client.post(f"{url}/cache/open", headers={"X-CSRF-Token": csrf})
+    first = await client.get(f"{url}/playback")
+    assert first.json()["provisional"]
+    assert (await client.get(f"{url}/playback")).json()["provisional"]
+    response = await client.get(f"{url}/stream", headers={"Range": "bytes=0-11"})
+    assert response.content == provider.source[:12]
+    assert response.headers["x-cloudway-cache"] == "hit"
+    assert [offset for offset, _ in provider.stream_calls].count(0) == 1
+
+
+async def test_duplicate_requests_during_setup_do_not_restart_download(
+    client: AsyncClient, provider: CachingProvider, cache: MediaCache
+) -> None:
+    provider.first_chunk_delay = 0.15
+    csrf, video_id = await video(client)
+    url = f"/api/v1/files/{video_id}"
+    await client.post(f"{url}/cache/prefetch", json={"offset": 0}, headers={"X-CSRF-Token": csrf})
+    await eventually(lambda: bool(provider.stream_calls))
+    response = await client.get(f"{url}/stream", headers={"Range": "bytes=0-9"})
+    assert response.content == provider.source[:10]
+    await eventually(lambda: cache.entries()[0].cached_bytes >= 1000)
+    assert provider.stream_calls[0] == (0, 3000)
+    assert all(offset >= 3000 for offset, _ in provider.stream_calls[1:])
+
+
+async def test_far_seek_interrupts_pending_provider_read(
+    client: AsyncClient, provider: CachingProvider, cache: MediaCache
+) -> None:
+    provider.first_chunk_delay = 60
+    csrf, video_id = await video(client)
+    url = f"/api/v1/files/{video_id}"
+    await client.post(f"{url}/cache/prefetch", json={"offset": 0}, headers={"X-CSRF-Token": csrf})
+    await eventually(lambda: bool(provider.stream_calls))
+    provider.first_chunk_delay = 0
+    async with asyncio.timeout(3):
+        response = await client.get(f"{url}/stream", headers={"Range": "bytes=4200-4210"})
+    assert response.content == provider.source[4200:4211]
+    assert response.headers["x-cloudway-cache"] == "hit"
+    assert provider.stream_calls[1][0] == 4200
+
+
+async def test_prefetch_resumes_at_first_hole_after_cached_target(
+    client: AsyncClient, provider: CachingProvider, cache: MediaCache
+) -> None:
+    csrf, video_id = await video(client)
+    url = f"/api/v1/files/{video_id}"
+    headers = {"X-CSRF-Token": csrf}
+    await client.post(f"{url}/cache/open", headers=headers)
+    await cache.write(cache.entries()[0], 1000, provider.source[1000:1500])
+    await client.post(f"{url}/cache/prefetch", json={"offset": 1100}, headers=headers)
+    await eventually(lambda: bool(provider.stream_calls))
+    assert provider.stream_calls[0][0] == 1500
+
+
 async def test_a_seek_retargets_the_filler_to_the_new_position(
     client: AsyncClient, provider: CachingProvider, cache: MediaCache
 ) -> None:

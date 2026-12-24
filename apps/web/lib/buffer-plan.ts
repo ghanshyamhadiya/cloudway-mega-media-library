@@ -23,7 +23,7 @@ export type Extent = [number, number];
 /** MEGA's rate swung from 1.95 to 3.09 MiB/s across three back-to-back runs in
  *  Phase 2, so plans assume a link slower than the latest measurement. */
 export const THROUGHPUT_HEADROOM = 0.85;
-/** Time to first byte of a provider request, measured at 5–7 s in Phase 2. */
+/** Conservative allowance for a fresh request on an unmeasured connection. */
 export const REQUEST_LATENCY_SECONDS = 6;
 /** A wait this much longer than the unavoidable first-byte delay is not worth
  *  a question; the player just starts. */
@@ -33,6 +33,7 @@ export type BufferInput = {
   sizeBytes: number;
   durationSeconds: number;
   startSeconds: number;
+  playbackRate?: number;
   /** Measured provider throughput, before headroom. */
   bytesPerSecond: number | null;
   extents: Extent[];
@@ -96,14 +97,18 @@ export function isCached(extents: Extent[], offset: number): boolean {
 
 export function planStart(input: BufferInput): StartPlan {
   const { sizeBytes, durationSeconds, startSeconds, bytesPerSecond, extents } = input;
-  if (!bytesPerSecond || bytesPerSecond <= 0 || durationSeconds <= 0 || sizeBytes <= 0) {
+  const rate = input.playbackRate ?? 1;
+  if (durationSeconds <= 0 || sizeBytes <= 0 || !Number.isFinite(rate) || rate <= 0) {
     return { kind: "unknown" };
   }
   const startByte = byteAt(startSeconds, sizeBytes, durationSeconds);
-  if (startByte >= sizeBytes) return { kind: "ready" };
+  if (startByte >= sizeBytes || extents.some(([a, b]) => a <= startByte && b >= sizeBytes)) {
+    return { kind: "ready" };
+  }
+  if (!bytesPerSecond || bytesPerSecond <= 0) return { kind: "unknown" };
   const waitSeconds = minimumWait(
     sizeBytes,
-    sizeBytes / durationSeconds,
+    (sizeBytes / durationSeconds) * rate,
     startByte,
     bytesPerSecond * THROUGHPUT_HEADROOM,
     REQUEST_LATENCY_SECONDS,
