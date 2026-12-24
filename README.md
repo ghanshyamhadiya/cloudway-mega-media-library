@@ -27,7 +27,7 @@ own disk instead of waiting on MEGA for every second of video.
   <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white">
 </p>
 <p>
-  <img alt="900 tests passing" src="https://img.shields.io/badge/tests-900_passing-2EA043?style=flat-square">
+  <img alt="901 tests passing" src="https://img.shields.io/badge/tests-901_passing-2EA043?style=flat-square">
   <img alt="strict types" src="https://img.shields.io/badge/types-strict-3178C6?style=flat-square">
   <img alt="read-only by design" src="https://img.shields.io/badge/cloud_access-read--only-F59E0B?style=flat-square">
   <img alt="license: none yet" src="https://img.shields.io/badge/license-not_chosen-lightgrey?style=flat-square">
@@ -104,7 +104,7 @@ raw numbers are in [`docs/playback-performance.md`](docs/playback-performance.md
 | Same file once its media details are known | 74.0 s | **17 ms** |
 | Playing back cached parts of a video | ~1.4 MiB/s (MEGA's delivery rate) | **82 MiB/s** (local disk) |
 | Cached bytes compared with a direct MEGA read | — | **Byte-identical** (SHA-256) |
-| Automated tests | — | **900 passing** (99 web, 750 API, 51 bridge) |
+| Automated tests | — | **901 passing** (99 web, 751 API, 51 bridge) |
 
 > The cache and start-plan changes made after those measurements (longer
 > provider requests, a warm start on opening the player, a smarter fallback)
@@ -547,7 +547,7 @@ already in place:
 | | Status |
 |---|---|
 | API image with pinned dependencies, a healthcheck and a writable cache volume | Ready |
-| Compose file with restart policies and health-gated startup | Ready, **never run end to end** |
+| Compose file with restart policies and health-gated startup | Startup checked in CI on Linux amd64 |
 | Reverse proxy with automatic HTTPS (one domain for the web app and `/api`) | Not written |
 | Production environment template and strong database password | Not written |
 | ARM build of the MEGA bridge image (currently amd64 only) | Not done; needed for Oracle's free ARM machines |
@@ -583,12 +583,12 @@ The versioned API lives under `/api/v1`. Interactive documentation is served at
 | Suite | Tests | Also enforced |
 |---|---|---|
 | Web app | 99 (Vitest) | ESLint with zero warnings, TypeScript strict, production build |
-| API | 750 (pytest) | ruff lint and format, mypy strict |
+| API | 751 (pytest) | ruff lint and format, mypy strict |
 | MEGA bridge | 51 (pytest) | ruff |
 
-The tests use mocks and an in-memory SQLite database; they never contact a real
-MEGA account, and the database migrations are not exercised against PostgreSQL
-by the test suite. Correctness-critical logic is also checked against
+The unit tests use mocks and an in-memory SQLite database. CI also applies
+migrations to a fresh PostgreSQL database during the Compose smoke test.
+No tests use a live MEGA account. Correctness-critical logic is also checked against
 brute-force reference models. For example, the cache's byte-range arithmetic has
 611 tests, 400 of which compare it with a plain bitmap model over random
 histories, and the buffering wait is compared with a byte-by-byte simulation
@@ -597,8 +597,8 @@ across 500 random layouts.
 CI (GitHub Actions) runs four jobs on every push and pull request: the API
 (lint, format, types, tests with coverage, installed from the lockfile), the
 MEGA bridge (on the Python version of its image), the web app (lint, types,
-tests, build) and an image build that also checks the API image can import its
-settings. Dependabot proposes dependency updates weekly.
+tests, build) and a Compose job that builds the images, starts the stack,
+checks API readiness and fetches the web homepage. Dependabot proposes dependency updates weekly.
 
 ---
 
@@ -615,9 +615,8 @@ settings. Dependabot proposes dependency updates weekly.
   enforces a single owner. This is a deliberate trade-off, not a bug.
 - **Library sync runs inside the request.** There is no background job queue, so
   a very large sync keeps the request open and a failed one is not retried.
-- **The container stack has never been started end to end.** The crash caused by
-  a path lookup is fixed, but the stack is unverified, and the image for the
-  MEGA bridge is amd64 only.
+- **The MEGA bridge image is amd64 only.** The Compose smoke test checks
+  startup and readiness. Live account sync and playback still need manual testing.
 - **Read-only.** There is no upload, rename, move or delete, and no bulk ZIP
   download.
 - **MEGA only.** TeraBox support is planned but not implemented: its official

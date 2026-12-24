@@ -6,9 +6,8 @@ ends with a check, so you know it worked before moving on.
 
 > **Supported path: native Windows development.** The web app and the API run
 > directly on your machine, while Redis and the MEGA bridge run in Docker. The
-> helper scripts are built for this path, and it is the one verified end to end.
-> The all-in-Docker Compose path does not currently start; see
-> [Known issue: Docker Compose full stack](#9-known-issue-docker-compose-full-stack).
+> helper scripts are built for this path. For the container setup, see the
+> [Docker Compose full stack](#9-docker-compose-full-stack).
 
 ## Contents
 
@@ -20,7 +19,7 @@ ends with a check, so you know it worked before moving on.
 6. [Configuration reference](#6-configuration-reference)
 7. [Tests and quality checks](#7-tests-and-quality-checks)
 8. [Troubleshooting](#8-troubleshooting)
-9. [Known issue: Docker Compose full stack](#9-known-issue-docker-compose-full-stack)
+9. [Docker Compose full stack](#9-docker-compose-full-stack)
 10. [Resetting (destructive)](#10-resetting-destructive)
 
 ---
@@ -358,20 +357,22 @@ folder.
 
 ---
 
-## 9. Docker Compose full stack (unverified)
+## 9. Docker Compose full stack
 
-`docker-compose.yml` also defines an all-in-Docker stack (`postgres`, `redis`,
-`mega`, `api`, `web`). The startup crash in the `api` container is fixed: the
-settings no longer assume a repository root above `/app`, and the media cache
-lives on the writable `media_cache` volume (`MEDIA_CACHE_DIR=/data/media-cache`).
+For local testing on amd64, use a fresh checkout with Docker Compose v2 and
+free ports 3000, 8000, 8100 and 6379. Copy `.env.example` to `.env` and set
+`APP_SECRET_KEY` to a unique random value of at least 32 characters. Keep
+both database URLs pointed at `postgres:5432`. A native setup may have changed
+them to localhost. Preserve any existing secrets and configuration.
 
-The stack has still not been run end to end. The `api` service reads `.env`,
-whose `DATABASE_URL` is meant for the native setup, so point it at the
-`postgres` service before trying it. The API keeps its
-media cache and background fillers in memory, so it must run as one replica.
+From the repository root, run `docker compose up --build --wait`. The API
+runs migrations before starting. Check http://localhost:8000/api/v1/ready
+for database, bridge and cache readiness, then open http://localhost:3000.
+Run `docker compose down` to stop the stack and retain named volumes.
 
-Until the stack is verified, use the native path in this guide. Only the
-`redis` and `mega` services from the Compose file are used there.
+CI checks these services with a fresh database. Live MEGA login, sync and
+playback require separate testing. Keep a single API worker and replica.
+The example database credentials and HTTP settings are for local use only.
 
 ---
 

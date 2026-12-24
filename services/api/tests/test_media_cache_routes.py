@@ -344,9 +344,23 @@ async def test_cache_endpoints_are_scoped_to_the_owner(
 
 
 async def test_prefetch_fills_from_the_resume_position_before_playback(
-    client: AsyncClient, provider: CachingProvider, cache: MediaCache
+    client: AsyncClient,
+    provider: CachingProvider,
+    cache: MediaCache,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     csrf, video_id = await video(client)
+    # Capture the first committed extent before the filler can wrap to byte 0.
+    write = cache.write
+    first_start: int | None = None
+
+    async def record_write(entry: media_cache.CacheEntry, offset: int, data: bytes) -> None:
+        nonlocal first_start
+        await write(entry, offset, data)
+        if first_start is None:
+            first_start = entry.extents[0][0]
+
+    monkeypatch.setattr(cache, "write", record_write)
 
     response = await client.post(
         f"/api/v1/files/{video_id}/cache/prefetch",
@@ -358,7 +372,8 @@ async def test_prefetch_fills_from_the_resume_position_before_playback(
     await eventually(lambda: bool(provider.stream_calls))
     assert provider.stream_calls[0][0] == 3_000, "the first fetch must start at the resume point"
     await eventually(lambda: cache.entries()[0].cached_bytes >= 500)
-    assert cache.entries()[0].extents[0][0] == 3_000
+    assert first_start == 3_000
+    assert await cache.read(cache.entries()[0], 3_000, 3_500) == provider.source[3_000:3_500]
 
 
 async def test_the_filler_returns_to_the_playback_anchor_after_a_detour(
