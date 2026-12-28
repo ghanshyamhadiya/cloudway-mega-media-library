@@ -27,7 +27,7 @@
 .library-collection { display: grid; gap: 28px 18px; }
 .library-collection.is-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .library-collection.is-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
-.library-entry { min-width: 0; border-radius: var(--radius-lg); padding: 8px; border: 1px solid transparent; transition: background var(--dur-base), border-color var(--dur-base); animation: library-appear var(--dur-slow) var(--ease-cine) backwards; animation-delay: calc(min(var(--i, 0), 10) * 40ms); }
+.library-entry { min-width: 0; border-radius: var(--radius-lg); padding: 8px; border: 1px solid transparent; transition: background var(--dur-base), border-color var(--dur-base); animation: library-appear var(--dur-base) var(--ease-cine) backwards; animation-delay: calc(min(var(--i, 0), 5) * 20ms); }
 .library-entry:hover, .library-entry:focus-within { background: color-mix(in srgb, var(--surface) 70%, transparent); border-color: var(--line); }
 .library-entry .card-media { border-radius: var(--radius-md); }
 .library-entry .card-meta { padding-inline: 2px; }

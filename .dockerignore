@@ -21,6 +21,7 @@ __pycache__
 **/.cache
 # Library exports list account emails and file names.
 exports
+backups
 .coverage
 coverage
 htmlcov

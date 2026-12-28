@@ -105,6 +105,7 @@ type ApiErrorBody = { error?: { code?: string; message?: string; request_id?: st
 const CONFIGURED_API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api/v1";
 
 function resolvedApiUrl() {
+  if (CONFIGURED_API_URL.startsWith("/")) return CONFIGURED_API_URL;
   if (typeof window === "undefined") return CONFIGURED_API_URL;
   try {
     const configured = new URL(CONFIGURED_API_URL);

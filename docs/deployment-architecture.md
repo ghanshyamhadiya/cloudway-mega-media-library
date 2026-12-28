@@ -1,5 +1,9 @@
 # Deployment architecture
 
+The shipped single-host topology and operations are described in the
+[production runbook](production-runbook.md). The managed services below
+describe a future multi-host design.
+
 ## Environments
 
 Development starts with Docker Compose only after Phase 0: web, API, Celery worker/scheduler, PostgreSQL and Redis; optional isolated MEGA POC service/profile. Production uses managed PostgreSQL, managed Redis, a container platform, managed secret/KMS service and centralized observability. Do not introduce Kubernetes, object storage, CDN or OpenSearch until measured requirements justify them.

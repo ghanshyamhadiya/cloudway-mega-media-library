@@ -3,12 +3,14 @@ import logging
 import re
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta
 from typing import cast
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy import delete
 
 from app.api.v1.library_sync import worker as library_sync_worker
 from app.api.v1.router import api_router
@@ -16,6 +18,7 @@ from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.db.session import AsyncSessionFactory, engine
+from app.models.file_index import FileThumbnail
 from app.providers.base import ProviderError
 from app.providers.mega_service import close_service_providers
 from app.services import cache_cleanup, media_filler
@@ -69,6 +72,18 @@ async def sweep_media_cache() -> None:
             logger.exception("media_cache_sweep_failed")
 
 
+async def sweep_thumbnails() -> None:
+    while True:
+        try:
+            cutoff = datetime.now(UTC) - timedelta(days=settings.thumbnail_retention_days)
+            async with AsyncSessionFactory() as db:
+                await db.execute(delete(FileThumbnail).where(FileThumbnail.fetched_at < cutoff))
+                await db.commit()
+        except Exception:
+            logger.exception("thumbnail_cache_sweep_failed")
+        await asyncio.sleep(3600)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     sweeper: asyncio.Task[None] | None = None
@@ -80,11 +95,13 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await reconcile_cache()
         sweeper = asyncio.create_task(sweep_media_cache(), name="media-cache-sweeper")
     sync_worker = asyncio.create_task(library_sync_worker(), name="library-sync")
+    thumbnail_sweeper = asyncio.create_task(sweep_thumbnails(), name="thumbnail-sweeper")
     try:
         yield
     finally:
         sync_worker.cancel()
-        await asyncio.gather(sync_worker, return_exceptions=True)
+        thumbnail_sweeper.cancel()
+        await asyncio.gather(sync_worker, thumbnail_sweeper, return_exceptions=True)
         if sweeper is not None:
             sweeper.cancel()
             await asyncio.gather(sweeper, return_exceptions=True)
@@ -98,6 +115,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(
     title="Multi Cloud API",
     version="0.1.0",
+    docs_url=None if settings.app_env == "production" else "/docs",
+    redoc_url=None if settings.app_env == "production" else "/redoc",
+    openapi_url=None if settings.app_env == "production" else "/openapi.json",
     lifespan=lifespan,
 )
 app.add_middleware(

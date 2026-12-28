@@ -1084,7 +1084,8 @@ async def file_thumbnail(
 
     etag = f'"{hashlib.sha256(cached.data).hexdigest()}"'
     headers = {
-        "Cache-Control": "private, no-cache",
+        "Cache-Control": "private, max-age=300, must-revalidate",
+        "Vary": "Cookie",
         "ETag": etag,
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy": "default-src 'none'; sandbox",

@@ -1,8 +1,7 @@
 import type { NextConfig } from "next";
 
 // Applied to every page. Fullscreen and picture-in-picture stay allowed: the
-// player uses both. A Content-Security-Policy is not set yet because the theme
-// is applied by an inline script before first paint; adding one needs a nonce.
+// player uses both. Production CSP is set per request in proxy.ts.
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },

@@ -11,6 +11,7 @@ import { formatSize } from "@/lib/format";
 import { needsReconnect } from "@/lib/account-availability";
 import { invalidateCloudContent } from "@/lib/query-invalidation";
 import { Pagination } from "@/components/pagination";
+import { LazyThumbnail } from "@/components/lazy-thumbnail";
 import { syncActive, syncMessage, syncStatusKey, useLibrarySync } from "@/lib/library-sync";
 
 type Crumb = { id: string | null; name: string };
@@ -609,9 +610,7 @@ function Thumbnail({ item }: { item: IndexedItem }) {
   const previewable =
     item.kind === "file" &&
     (Boolean(item.media_type) || (item.mime_type ?? "").startsWith("image/"));
-  const [failed, setFailed] = useState(false);
-
-  if (!previewable || failed) {
+  if (!previewable) {
     const icon = item.kind === "folder" ? "folder" : item.media_type ? "media" : "file";
     return (
       <span className={`tile-fallback tile-fallback-${item.kind === "folder" ? "folder" : "file"}`}>
@@ -625,15 +624,7 @@ function Thumbnail({ item }: { item: IndexedItem }) {
       <span className="tile-fallback tile-fallback-file" aria-hidden="true">
         <Icon name={item.media_type ? "media" : "file"} size={26} />
       </span>
-      {/* eslint-disable-next-line @next/next/no-img-element -- provider bytes proxied by our API, not a static asset */}
-      <img
-        src={thumbnailUrl(item)}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        onError={() => setFailed(true)}
-        className="tile-image"
-      />
+      <LazyThumbnail src={thumbnailUrl(item)} className="tile-image" />
     </>
   );
 }

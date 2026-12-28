@@ -1,0 +1,25 @@
+{
+	admin off
+	email {$ACME_EMAIL}
+}
+
+{$CLOUDWAY_DOMAIN} {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+
+	@operations path /api/v1/metrics /api/v1/metrics/* /api/v1/ready /api/v1/ready/*
+	handle /api/v1/* {
+		respond @operations 404
+		reverse_proxy api:8000 {
+			# Byte ranges refer to the original media representation.
+			header_up Accept-Encoding identity
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}

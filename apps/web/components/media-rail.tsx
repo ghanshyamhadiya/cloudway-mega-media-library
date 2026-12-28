@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiUrl, thumbnailUrl, type IndexedItem } from "@/lib/api";
+import { LazyThumbnail } from "@/components/lazy-thumbnail";
 import { Icon } from "@/components/icons";
 import { formatSize } from "@/lib/format";
 import Link from "next/link";
@@ -162,6 +163,8 @@ export function PreviewTile({
     // Only after a deliberate hover: every preview is a real range request to
     // the provider, so a pointer sweeping across the rail must not start any.
     if (!isVideo || !playable || !enabled || unavailable) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setPreviewing(true), PREVIEW_DELAY);
   }
@@ -177,9 +180,8 @@ export function PreviewTile({
       className="card-tile"
       data-tile-id={item.id}
       data-previewing={active || undefined}
-      onPointerEnter={enter}
+      onPointerEnter={(event) => { if (event.pointerType !== "touch" && event.pointerType !== "pen") enter(); }}
       onPointerLeave={leave}
-      onFocus={enter}
       onBlur={leave}
     >
       <button
@@ -196,15 +198,7 @@ export function PreviewTile({
         aria-label={item.media_type ? `Play ${item.name}` : item.name}
         disabled={!item.media_type || unavailable}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- authenticated bytes come from the API. */}
-        <img
-          src={thumbnailUrl(item)}
-          alt=""
-          loading="lazy"
-          className="card-image"
-          onLoad={(event) => { event.currentTarget.classList.add("is-loaded"); event.currentTarget.style.visibility = "visible"; }}
-          onError={(event) => { event.currentTarget.classList.remove("is-loaded"); event.currentTarget.style.visibility = "hidden"; }}
-        />
+        <LazyThumbnail key={thumbnailUrl(item)} src={thumbnailUrl(item)} className="card-image" />
 
         {active && (
           <video

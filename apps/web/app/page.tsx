@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CloudwayMark, Icon, type IconName } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 
+const registrationOpen = process.env.NEXT_PUBLIC_REGISTRATION_OPEN !== "0";
 const features: Array<{ icon: IconName; title: string; copy: string }> = [
   { icon: "refresh", title: "Index on demand", copy: "Sync MEGA metadata into a fast, read-only index whenever you need a fresh view." },
   { icon: "search", title: "Find without friction", copy: "Browse folders or search an entire connected account from one focused workspace." },
@@ -9,7 +10,9 @@ const features: Array<{ icon: IconName; title: string; copy: string }> = [
 ];
 
 const steps: Array<{ step: string; title: string; copy: string }> = [
-  { step: "01", title: "Create a workspace", copy: "Register an account. Nothing is connected until you choose a provider." },
+  registrationOpen
+    ? { step: "01", title: "Create a workspace", copy: "Register an account to start connecting your cloud storage." }
+    : { step: "01", title: "Sign in", copy: "Use the account provisioned by your workspace operator." },
   { step: "02", title: "Connect MEGA", copy: "Sign in once through the isolated MEGAcmd service. Credentials stay on the server." },
   { step: "03", title: "Sync and browse", copy: "Pull a read-only metadata index, then search, stream, and download files." },
 ];
@@ -29,7 +32,7 @@ export default function Home() {
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <Link className="btn-secondary" href="/login">Sign in</Link>
-            <Link className="btn-primary hidden sm:inline-flex" href="/register">Create workspace</Link>
+            {registrationOpen && <Link className="btn-primary hidden sm:inline-flex" href="/register">Create workspace</Link>}
           </div>
         </nav>
       </header>
@@ -49,8 +52,8 @@ export default function Home() {
               from a calm workspace built around your data.
             </p>
             <div className="hero-line mt-9 flex flex-col gap-3 min-[390px]:flex-row" style={{ "--n": 4 } as React.CSSProperties}>
-              <Link className="btn-primary px-6" href="/register">Start securely <Icon name="arrow" size={18} /></Link>
-              <Link className="btn-secondary px-6" href="/login">Open your workspace</Link>
+              {registrationOpen && <Link className="btn-secondary px-6" href="/register">Create workspace</Link>}
+              <Link className="btn-primary px-6" href="/login">Open your workspace <Icon name="arrow" size={18} /></Link>
             </div>
             <p className="hero-line mt-5 text-sm text-[var(--muted)]" style={{ "--n": 5 } as React.CSSProperties}>
               TeraBox integration is not yet available. No provider is connected automatically.
@@ -166,12 +169,12 @@ export default function Home() {
           <div className="max-w-2xl">
             <h2 className="display text-5xl sm:text-6xl">Ready when <em>you are.</em></h2>
             <p className="mt-5 max-w-md text-sm leading-6 text-[var(--muted)]">
-              Create a workspace, connect MEGA, and keep a calm read-only view of your files.
+              Connect MEGA and browse your read-only library in one workspace.
             </p>
           </div>
           <div className="flex flex-col gap-3 min-[390px]:flex-row">
-            <Link className="btn-primary px-6" href="/register">Create workspace <Icon name="arrow" size={18} /></Link>
-            <Link className="btn-secondary px-6" href="/login">Sign in</Link>
+            {registrationOpen && <Link className="btn-secondary px-6" href="/register">Create workspace</Link>}
+            <Link className="btn-primary px-6" href="/login">Sign in <Icon name="arrow" size={18} /></Link>
           </div>
         </div>
       </section>

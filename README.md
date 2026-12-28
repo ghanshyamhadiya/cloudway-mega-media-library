@@ -317,9 +317,9 @@ honest about waits:
 - **Ownership** is checked on every account, file and cache endpoint. The
   process-wide cache listing is filtered by owner, so it can't reveal other
   users' files.
-- **Security headers** (`nosniff`, no framing, no referrer, and HSTS in
-  production) are sent by both the API and the web app. A Content-Security-Policy
-  is not set yet; see [Known limitations](#known-limitations).
+- **Security headers** include `nosniff`, framing restrictions, referrer
+  controls and HSTS. The production web service also uses a nonce-based
+  Content Security Policy.
 - **Logs** are structured and contain no request bodies, credentials or query
   strings.
 - **Media responses** are sent with `Cache-Control: private, no-store` and
@@ -544,24 +544,11 @@ returned in `X-Request-ID`.
 
 ## Deploying
 
-The supported setup today is native Windows, described in
-[`SETUP.md`](SETUP.md). A single-VM container deployment (for example on Oracle
-Cloud's free tier) is planned but not packaged. What it needs, and what is
-already in place:
-
-| | Status |
-|---|---|
-| API image with pinned dependencies, a healthcheck and a writable cache volume | Ready |
-| Compose file with restart policies and health-gated startup | Startup checked in CI on Linux amd64 |
-| Reverse proxy with automatic HTTPS (one domain for the web app and `/api`) | Not written |
-| Production environment template and strong database password | Not written |
-| ARM build of the MEGA bridge image (currently amd64 only) | Not done; needed for Oracle's free ARM machines |
-| Database backups and restore drills | Not done |
-
-Rules for any deployment: run **one** API process, keep the bridge and database
-off public ports, serve everything over HTTPS (cookies are `Secure`), and set
-the API to run behind the proxy with `--proxy-headers` so the rate limiter sees
-real client addresses. See [`docs/deployment-architecture.md`](docs/deployment-architecture.md).
+For a single Linux amd64 server, use the production Compose file. It includes
+automatic HTTPS, private database and MEGA services, operator-provisioned
+accounts, and daily PostgreSQL backups by default. The
+[production runbook](docs/production-runbook.md) covers setup, upgrades and
+recovery. For native Windows development, see [`SETUP.md`](SETUP.md).
 
 ---
 
@@ -630,8 +617,6 @@ reruns are included only once in the counts above. Dependabot proposes dependenc
   download.
 - **MEGA only.** TeraBox support is planned but not implemented: its official
   API is partner-gated.
-- **No Content-Security-Policy.** The theme is applied by an inline script
-  before first paint, so a policy needs a per-request nonce first.
 - **Windows-first tooling.** The setup and start scripts are PowerShell.
 - **Buffer estimates assume an average bitrate.** Variable-bitrate video can
   still stall occasionally, and the estimate re-plans every few seconds because
@@ -648,8 +633,7 @@ In rough order of value:
    in `docs/playback-performance.md`.
 2. **Background library sync** is available from Files. Set a per-account
    interval in Accounts. Schedules are off by default.
-3. **A production container deployment**: reverse proxy with automatic HTTPS,
-   production environment template, ARM bridge image, database backups.
+3. **Extend production deployment** with ARM bridge support and off-host backup automation.
 4. **Load testing**, to turn "one machine is enough for N viewers" from a guess
    into a number.
 5. **Scaling beyond one server**: cache metadata and shared limits in Redis,

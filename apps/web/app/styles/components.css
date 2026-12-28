@@ -605,12 +605,12 @@
   object-fit: cover;
 }
 
-.card-image {
+.lazy-thumbnail {
   opacity: 0;
-  transition: opacity var(--dur-slow) ease;
+  transition: opacity var(--dur-fast) var(--ease-standard);
 }
 
-.card-image.is-loaded {
+.lazy-thumbnail[data-loaded] {
   opacity: 1;
 }
 

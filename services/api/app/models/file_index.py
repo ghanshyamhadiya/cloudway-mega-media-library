@@ -136,6 +136,8 @@ class FileThumbnail(Base):
     variant: Mapped[str] = mapped_column(String(8), primary_key=True, default="small")
     data: Mapped[bytes | None] = mapped_column(LargeBinary)
     content_type: Mapped[str | None] = mapped_column(String(64))
-    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    fetched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
 
     file: Mapped[File] = relationship(back_populates="thumbnails")

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
@@ -19,7 +20,10 @@ export const metadata: Metadata = {
 // Dark is the default.
 const themeScript = `(function(){var d=document.documentElement;try{var t=localStorage.getItem("cloudway-theme");d.dataset.theme=t==="light"?"light":"dark";d.dataset.density=localStorage.getItem("cloudway-density")==="compact"?"compact":"comfortable"}catch(e){d.dataset.theme="dark";d.dataset.density="comfortable"}})();`;
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const nonce = process.env.CLOUDWAY_STRICT_CSP === "1"
+    ? (await headers()).get("x-cloudway-nonce") ?? undefined
+    : undefined;
   return (
     // The inline script above rewrites data-theme before React hydrates, so the
     // server's value deliberately may differ from the client's stored theme.
@@ -30,7 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       className={`${sans.variable} ${mono.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="antialiased">
         <Providers>{children}</Providers>

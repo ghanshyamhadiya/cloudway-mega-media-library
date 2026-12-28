@@ -90,17 +90,20 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
               </button>
             </form>
 
-            <div className="divider my-6" />
-
-            <p className="text-sm text-[var(--muted)]">
-              {isRegister ? "Already registered?" : "New to Cloudway?"}{" "}
-              <Link
-                className="font-semibold text-[var(--ink)] underline decoration-[var(--line-strong)] underline-offset-4 hover:decoration-[var(--ink)]"
-                href={isRegister ? "/login" : "/register"}
-              >
-                {isRegister ? "Sign in" : "Create an account"}
-              </Link>
-            </p>
+            {(isRegister || process.env.NEXT_PUBLIC_REGISTRATION_OPEN !== "0") && (
+              <>
+                <div className="divider my-6" />
+                <p className="text-sm text-[var(--muted)]">
+                  {isRegister ? "Already registered?" : "New to Cloudway?"}{" "}
+                  <Link
+                    className="font-semibold text-[var(--ink)] underline decoration-[var(--line-strong)] underline-offset-4 hover:decoration-[var(--ink)]"
+                    href={isRegister ? "/login" : "/register"}
+                  >
+                    {isRegister ? "Sign in" : "Create an account"}
+                  </Link>
+                </p>
+              </>
+            )}
           </div>
 
           <div className="surface-card mt-4 flex items-start gap-3 rounded-xl p-4">

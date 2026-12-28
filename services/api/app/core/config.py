@@ -33,6 +33,7 @@ class Settings(BaseSettings):
     metrics_token: SecretStr | None = None
     cors_origins: list[str] = ["http://localhost:3000"]
     cookie_secure: bool = True
+    registration_enabled: bool | None = None
     cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     session_ttl_seconds: int = Field(default=604800, ge=300, le=2592000)
     session_cookie_name: str = "multi_session"
@@ -59,6 +60,7 @@ class Settings(BaseSettings):
     media_cache_max_bytes: int = Field(default=20 * 1024**3, ge=256 * 1024**2)
     media_cache_chunk_bytes: int = Field(default=16 * 1024**2, ge=64 * 1024, le=256 * 1024**2)
     media_cache_idle_seconds: float = Field(default=1800.0, ge=60.0, le=86400.0)
+    thumbnail_retention_days: int = Field(default=7, ge=1, le=90)
     terabox_client_id: str | None = None
     terabox_client_secret: SecretStr | None = None
     terabox_private_secret: SecretStr | None = None

@@ -565,7 +565,8 @@ async def test_thumbnail_is_cached_including_absence_and_supports_conditional_re
     first = await client.get(f"/api/v1/files/{video_id}/thumbnail")
     assert first.status_code == 200
     assert first.headers["content-type"] == "image/webp"
-    assert first.headers["cache-control"] == "private, no-cache"
+    assert first.headers["cache-control"] == "private, max-age=300, must-revalidate"
+    assert "cookie" in first.headers["vary"].lower()
     assert first.headers["x-content-type-options"] == "nosniff"
     assert first.content == b"RIFF0000WEBPfake"
     assert read_provider.image_calls == [("/Media/My video.mp4", False)]

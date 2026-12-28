@@ -62,6 +62,10 @@ def set_auth_cookies(response: Response, token: str, csrf_token: str, settings: 
 async def register(
     payload: RegisterRequest, request: Request, response: Response, db: Db, settings: Config
 ) -> User:
+    if settings.registration_enabled is False or (
+        settings.registration_enabled is None and settings.app_env == "production"
+    ):
+        raise HTTPException(403, "Registration is closed. Contact the workspace operator.")
     address = client_address(request)
     refuse_if_limited((rate_limit.registrations_by_ip, address))
     # Counted before hashing: Argon2 is deliberately expensive, so unthrottled
