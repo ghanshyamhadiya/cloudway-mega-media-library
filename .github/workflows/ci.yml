@@ -20,7 +20,7 @@ jobs:
         working-directory: services/api
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
@@ -58,7 +58,7 @@ jobs:
       DATABASE_URL: postgresql+asyncpg://cloudway:ci-only@localhost:5432/cloudway_test
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
@@ -94,7 +94,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # Matches the Debian 12 python3 inside the bridge image.
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       # Same pins as services/mega/Dockerfile, plus the test tools.
@@ -116,7 +116,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Decode video and seek in Chrome against a delayed test provider
