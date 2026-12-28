@@ -6,6 +6,22 @@
 
 Search across accounts, stream video and audio, and keep offline copies on your Cloudway server.
 
+<p>
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-111111?style=flat-square&logo=nextdotjs&logoColor=white">
+  <img alt="React" src="https://img.shields.io/badge/React-146C83?style=flat-square&logo=react&logoColor=white">
+  <img alt="Tailwind CSS" src="https://img.shields.io/badge/Tailwind%20CSS-087F98?style=flat-square&logo=tailwindcss&logoColor=white">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white">
+</p>
+<p>
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-007F73?style=flat-square&logo=fastapi&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-176BB2?style=flat-square&logo=docker&logoColor=white">
+  <img alt="Caddy" src="https://img.shields.io/badge/Caddy-1F88C0?style=flat-square&logo=caddy&logoColor=white">
+  <img alt="MEGAcmd" src="https://img.shields.io/badge/MEGAcmd-C62528?style=flat-square&logo=mega&logoColor=white">
+  <img alt="FFmpeg" src="https://img.shields.io/badge/FFmpeg-25752F?style=flat-square&logo=ffmpeg&logoColor=white">
+</p>
+
 [Get started](#get-started) · [How to use it](#how-to-use-it) · [How it works](#how-it-works) · [Production and backups](#production-and-backups)
 
 </div>
