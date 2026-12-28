@@ -15,6 +15,7 @@ function LibraryConsumer() {
 it("refreshes a fresh Library query after changing an account alias", async () => {
   let alias = "Old alias";
   apiMock.mockImplementation((path: string, init?: RequestInit) => {
+    if (path === "/cloud-accounts/sync-status") return Promise.resolve([]);
     if (init?.method === "PATCH") alias = JSON.parse(String(init.body)).display_name;
     if (path.startsWith("/files?")) return Promise.resolve({ alias });
     const account = { id: "main", display_name: alias, provider: "mega", provider_account_id: "test@example.test", status: "connected", enabled: true, capabilities: { check_connection: true, disconnect: true } };

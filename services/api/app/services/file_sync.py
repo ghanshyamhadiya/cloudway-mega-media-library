@@ -1,6 +1,7 @@
 import mimetypes
 import uuid
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import PurePosixPath
@@ -37,6 +38,7 @@ async def sync_account(
     *,
     max_items: int,
     max_folders: int,
+    progress: Callable[[int, int], None] | None = None,
 ) -> SyncResult:
     scan_at = datetime.now(UTC)
     queue: deque[tuple[str, uuid.UUID | None]] = deque([("/", None)])
@@ -118,6 +120,8 @@ async def sync_account(
                     for key, value in values.items():
                         setattr(file, key, value)
                 files_seen += 1
+            if progress is not None:
+                progress(files_seen, folders_seen)
     stale_folders = (
         Folder.account_id == account.id,
         Folder.last_seen_at < scan_at,

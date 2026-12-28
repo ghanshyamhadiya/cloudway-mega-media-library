@@ -10,6 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from app.api.v1.library_sync import worker as library_sync_worker
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
@@ -78,9 +79,12 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         await get_media_cache().purge_on_startup()
         await reconcile_cache()
         sweeper = asyncio.create_task(sweep_media_cache(), name="media-cache-sweeper")
+    sync_worker = asyncio.create_task(library_sync_worker(), name="library-sync")
     try:
         yield
     finally:
+        sync_worker.cancel()
+        await asyncio.gather(sync_worker, return_exceptions=True)
         if sweeper is not None:
             sweeper.cancel()
             await asyncio.gather(sweeper, return_exceptions=True)

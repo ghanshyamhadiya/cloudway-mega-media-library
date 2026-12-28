@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { api, apiUrl, thumbnailUrl, CloudAccount, IndexedItem, IndexedItems, SyncResult } from "@/lib/api";
+import { api, apiUrl, thumbnailUrl, CloudAccount, IndexedItem, IndexedItems } from "@/lib/api";
 import { Icon } from "@/components/icons";
 import { EmptyAccounts } from "@/components/empty-accounts";
 import { usePlayerHost } from "@/components/player-host";
@@ -11,6 +11,7 @@ import { formatSize } from "@/lib/format";
 import { needsReconnect } from "@/lib/account-availability";
 import { invalidateCloudContent } from "@/lib/query-invalidation";
 import { Pagination } from "@/components/pagination";
+import { syncActive, syncMessage, syncStatusKey, useLibrarySync } from "@/lib/library-sync";
 
 type Crumb = { id: string | null; name: string };
 
@@ -23,7 +24,6 @@ function isUnavailable(account: CloudAccount | undefined) {
 
 type KindFilter = "all" | "file" | "folder";
 type ViewMode = "grid" | "list";
-type SyncSummary = SyncResult & { failed: string[] };
 
 export default function FilesPage() {
   const queryClient = useQueryClient();
@@ -44,6 +44,19 @@ export default function FilesPage() {
   const { open: openMedia } = usePlayerHost();
   const folderId = activeAccountId ? (crumbs.at(-1)?.id ?? null) : null;
   const accountMap = new Map(accounts.data?.map((account) => [account.id, account]));
+  const syncStatus = useLibrarySync(Boolean(accounts.data?.length));
+  const completed = useRef(new Set<string>());
+
+  useEffect(() => {
+    let changed = false;
+    for (const job of syncStatus.data ?? []) {
+      if (job.status === "succeeded" && job.run_id && !completed.current.has(job.run_id)) {
+        completed.current.add(job.run_id);
+        changed = true;
+      }
+    }
+    if (changed) void invalidateCloudContent(queryClient);
+  }, [queryClient, syncStatus.data]);
 
   useEffect(() => {
     if (!accounts.data || initializedAccounts.current) return;
@@ -71,31 +84,23 @@ export default function FilesPage() {
   });
 
   const syncableAccounts = (accounts.data ?? []).filter(
-    (account) => selectedIds.includes(account.id) && account.enabled && !needsReconnect(account),
+    (account) =>
+      selectedIds.includes(account.id) && account.enabled && !needsReconnect(account)
+      && !syncStatus.data?.some((job) => job.account_id === account.id && syncActive(job)),
   );
   const sync = useMutation({
-    mutationFn: async (): Promise<SyncSummary> => {
+    mutationFn: async () => {
       const results = await Promise.allSettled(
         syncableAccounts.map((account) =>
-          api<SyncResult>(`/cloud-accounts/${account.id}/sync`, { method: "POST" }),
+          api(`/cloud-accounts/${account.id}/sync-jobs`, { method: "POST" }),
         ),
       );
-      return results.reduce<SyncSummary>(
-        (summary, result, index) => {
-          if (result.status === "fulfilled") {
-            summary.folders_seen += result.value.folders_seen;
-            summary.files_seen += result.value.files_seen;
-            summary.folders_tombstoned += result.value.folders_tombstoned;
-            summary.files_tombstoned += result.value.files_tombstoned;
-          } else summary.failed.push(syncableAccounts[index]?.display_name ?? "Unknown account");
-          return summary;
-        },
-        { folders_seen: 0, files_seen: 0, folders_tombstoned: 0, files_tombstoned: 0, failed: [] },
+      return results.flatMap((result, index) =>
+        result.status === "rejected" ? [syncableAccounts[index]?.display_name ?? "Unknown account"] : [],
       );
     },
     onSuccess: async () => {
-      setOffset(0);
-      await invalidateCloudContent(queryClient);
+      await queryClient.invalidateQueries({ queryKey: syncStatusKey });
     },
   });
 
@@ -163,7 +168,7 @@ export default function FilesPage() {
           className="btn-primary w-full sm:w-auto"
         >
           {sync.isPending ? <span className="reel" aria-hidden="true" /> : <Icon name="refresh" size={18} />}
-          {sync.isPending ? "Syncing selected…" : "Sync selected"}
+          {sync.isPending ? "Queuing selected…" : "Sync selected"}
         </button>
       </header>
 
@@ -310,20 +315,19 @@ export default function FilesPage() {
             </div>
           </section>
 
-          {sync.isSuccess && (
-            <p
-              className="notice-banner mt-4"
-              data-tone={sync.data.failed.length ? "warning" : "success"}
-              role="status"
-            >
-              <Icon name="check" size={17} className="shrink-0" />
-              <span>
-                Sync complete: <span className="numeric">{sync.data.folders_seen}</span> folders and{" "}
-                <span className="numeric">{sync.data.files_seen}</span> files seen.
-                {sync.data.failed.length > 0 && ` Failed: ${sync.data.failed.join(", ")}.`}
-              </span>
+          {sync.data && sync.data.length > 0 && (
+            <p className="notice-banner mt-4" data-tone="warning" role="alert">
+              Could not queue sync for {sync.data.join(", ")}.
             </p>
           )}
+          {syncStatus.isError && <p role="status">Sync status is temporarily unavailable.</p>}
+          <div aria-live="polite">
+            {syncStatus.data?.filter((job) => selectedIds.includes(job.account_id) && job.run_id).map((job) => (
+              <p key={job.account_id} className="notice-banner mt-4" data-tone={job.status === "failed" ? "warning" : undefined}>
+                {accountMap.get(job.account_id)?.display_name} · {syncMessage(job)}
+              </p>
+            ))}
+          </div>
 
           <nav
             className="mt-5 flex min-h-10 max-w-full items-center gap-1 overflow-x-auto pb-1 text-sm"

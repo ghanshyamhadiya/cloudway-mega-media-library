@@ -4,6 +4,24 @@ This guide takes a fresh Windows machine to a running Cloudway, then covers dail
 use, configuration, tests and troubleshooting. Follow the steps in order. Each one
 ends with a check, so you know it worked before moving on.
 
+## Background library sync
+
+Run `alembic upgrade head` before starting the updated native API. The
+Compose API applies migrations on startup. Use one API process and replica.
+
+Choose **Sync selected** in Files to enqueue a scan and view progress.
+The scan runs with the browser closed. Counts show what the current attempt
+has found. The full index is committed only after a successful scan.
+Provider timeouts, temporary outages and rate limits get up to two retries
+after delays of 30 and 60 seconds. A restart resumes queued and retrying jobs
+and starts any interrupted attempt over. Reconnect expired accounts before
+syncing again.
+
+In Accounts, choose a scheduled interval per account or leave it off.
+The next run is due one interval after saving or completing a run.
+Disabled accounts and accounts requiring reauthentication pause automatic
+sync. Missed schedules run once after the API comes back online.
+
 > **Supported path: native Windows development.** The web app and the API run
 > directly on your machine, while Redis and the MEGA bridge run in Docker. The
 > helper scripts are built for this path. For the container setup, see the

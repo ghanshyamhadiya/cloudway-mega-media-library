@@ -622,8 +622,8 @@ reruns are included only once in the counts above. Dependabot proposes dependenc
 - **One API process and one disk.** The cache, downloaders, conversion slots and
   rate-limit counters live in process memory, and the cache directory lock
   enforces a single owner. This is a deliberate trade-off, not a bug.
-- **Library sync runs inside the request.** There is no background job queue, so
-  a very large sync keeps the request open and a failed one is not retried.
+- **Library sync uses one worker.** Large scans queue behind the current
+  account. The Files screen shows live file and folder counts while it scans.
 - **The MEGA bridge image is amd64 only.** The Compose smoke test checks
   startup and readiness. Live account sync and playback still need manual testing.
 - **Read-only.** There is no upload, rename, move or delete, and no bulk ZIP
@@ -646,7 +646,8 @@ In rough order of value:
 
 1. **Measure the speed changes** against a live account and record the numbers
    in `docs/playback-performance.md`.
-2. **Background library sync** with progress, retry and an optional schedule.
+2. **Background library sync** is available from Files. Set a per-account
+   interval in Accounts. Schedules are off by default.
 3. **A production container deployment**: reverse proxy with automatic HTTPS,
    production environment template, ARM bridge image, database backups.
 4. **Load testing**, to turn "one machine is enough for N viewers" from a guess
@@ -655,8 +656,8 @@ In rough order of value:
    media chunks in object storage, and routing each file's requests to the one
    server that owns its downloader.
 
-Redis was removed from the application because nothing used it. It is the
-intended tool for steps 2 and 5, and would be reintroduced then.
+Library sync stores jobs and schedules in PostgreSQL. Redis is a possible
+dependency for coordinating multiple servers.
 
 ---
 

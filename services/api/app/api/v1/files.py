@@ -5,7 +5,7 @@ import re
 import time
 import uuid
 from collections import defaultdict
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from datetime import UTC, datetime, timedelta
 from itertools import batched
 from pathlib import PurePosixPath
@@ -227,7 +227,7 @@ def session_factory_for(account: CloudAccount) -> media_filler.SessionFactory:
 # A stopped bridge or a timeout says nothing about the account's own health, so
 # these must not brand every one of its files as needing a reconnect.
 _INFRASTRUCTURE_CODES = frozenset(
-    {"PROVIDER_UNAVAILABLE", "PROVIDER_TIMEOUT", "TRANSCODE_UNAVAILABLE"}
+    {"PROVIDER_UNAVAILABLE", "PROVIDER_TIMEOUT", "TRANSCODE_UNAVAILABLE", "RATE_LIMITED"}
 )
 
 
@@ -278,15 +278,20 @@ async def sync_cloud_account(
         raise HTTPException(409, "A sync of this account is already running")
     _syncs_running.add(account_id)
     try:
-        return await run_account_sync(account_id, user, db, providers)
+        return await run_account_sync(account_id, user.id, db, providers)
     finally:
         _syncs_running.discard(account_id)
 
 
 async def run_account_sync(
-    account_id: uuid.UUID, user: User, db: AsyncSession, providers: ProviderFactory
+    account_id: uuid.UUID,
+    user_id: uuid.UUID,
+    db: AsyncSession,
+    providers: ProviderFactory,
+    *,
+    progress: Callable[[int, int], None] | None = None,
+    before_commit: Callable[[SyncResponse], None] | None = None,
 ) -> SyncResponse:
-    user_id = user.id
     account = await owned_account(db, user_id, account_id)
     require_enabled(account)
     provider = providers.get(account.provider)
@@ -302,12 +307,16 @@ async def run_account_sync(
             session,
             max_items=settings.mega_sync_max_items,
             max_folders=settings.mega_sync_max_folders,
+            progress=progress,
         )
         removed = (
             await cache_cleanup.account_entries(db, account_id, deleted_only=True)
             if result.files_tombstoned
             else set()
         )
+        response = SyncResponse(**result.__dict__)
+        if before_commit is not None:
+            before_commit(response)
         await db.commit()
     except Exception as exc:
         await db.rollback()
@@ -329,7 +338,7 @@ async def run_account_sync(
         session = ""
 
     await cache_cleanup.discard_files(removed)
-    return SyncResponse(**result.__dict__)
+    return response
 
 
 async def list_items(

@@ -6,10 +6,13 @@ import { api, CloudAccount } from "@/lib/api";
 import { formatRate } from "@/lib/format";
 import { Icon } from "@/components/icons";
 import { invalidateCloudContent } from "@/lib/query-invalidation";
+import { SyncSchedule } from "@/components/sync-schedule";
+import { useLibrarySync } from "@/lib/library-sync";
 
 export default function AccountsPage() {
   const queryClient = useQueryClient();
   const accounts = useQuery({ queryKey: ["cloud-accounts"], queryFn: () => api<CloudAccount[]>("/cloud-accounts") });
+  const syncStatus = useLibrarySync(Boolean(accounts.data?.length));
   const [showMegaForm, setShowMegaForm] = useState(false);
   const [displayName, setDisplayName] = useState("MEGA Main");
   const [email, setEmail] = useState("");
@@ -151,6 +154,7 @@ export default function AccountsPage() {
                   </div>
                 </div>
 
+                <SyncSchedule account={account} job={syncStatus.data?.find((job) => job.account_id === account.id)} />
                 {account.last_error_message && (
                   <p className="error-banner mt-4 break-words">{account.last_error_message}</p>
                 )}

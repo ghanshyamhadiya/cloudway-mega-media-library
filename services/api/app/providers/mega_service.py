@@ -14,6 +14,7 @@ from app.providers.base import (
     ProviderImage,
     ProviderItem,
     ProviderMediaInfo,
+    ProviderRateLimitError,
     ProviderSessionError,
     ProviderSubtitle,
     ProviderSubtitleTrack,
@@ -134,6 +135,8 @@ class MegaServiceProvider:
 
         if response.status_code == httpx.codes.UNAUTHORIZED:
             raise ProviderAuthenticationError
+        if response.status_code == httpx.codes.TOO_MANY_REQUESTS:
+            raise ProviderRateLimitError
         if response.status_code == httpx.codes.GATEWAY_TIMEOUT:
             raise ProviderTimeoutError
         if response.status_code >= httpx.codes.INTERNAL_SERVER_ERROR:
