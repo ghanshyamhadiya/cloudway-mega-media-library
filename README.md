@@ -283,6 +283,10 @@ honest about waits:
   labels.
 - Light and dark themes, applied before the first paint so there is no flash.
 - Comfortable and compact density.
+- Library includes Favorites and Continue watching. Favorites are tied to your
+  Cloudway user and saved playback appears in reverse playback order by
+  default. Downloads lets you resume or remove copies saved on the server.
+  Press `/` in Library to focus search.
 - Responsive down to 320 px wide. The player's controls adapt to the available
   width, and fullscreen is always reachable.
 - Motion is short and settles without overshoot: a library tile morphs into

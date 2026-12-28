@@ -74,7 +74,11 @@ class CachePrefetchRequest(BaseModel):
     offset: int = Field(ge=0)
 
 
+class CachedFileSummary(CacheStatusResponse):
+    name: str
+
+
 class CacheSummaryResponse(BaseModel):
     total_bytes: int = Field(ge=0)
     max_bytes: int = Field(ge=0)
-    entries: list[CacheStatusResponse]
+    entries: list[CachedFileSummary]

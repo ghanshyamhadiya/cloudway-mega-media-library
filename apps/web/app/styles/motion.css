@@ -9,12 +9,12 @@
 
 .page-enter {
   /* Release the transform after entry so fixed players stay viewport-relative. */
-  animation: page-enter var(--dur-slow) var(--ease-cine) backwards;
+  animation: page-enter var(--dur-base) var(--ease-cine) backwards;
 }
 
 .stagger-card {
-  animation: page-enter var(--dur-slow) var(--ease-cine) both;
-  animation-delay: calc(min(var(--stagger, 0), 8) * var(--stagger-step));
+  animation: page-enter var(--dur-base) var(--ease-cine) backwards;
+  animation-delay: calc(min(var(--stagger, 0), 5) * 20ms);
 }
 
 .reveal {
@@ -65,7 +65,7 @@
 }
 
 @keyframes vt-enter {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(5px); }
 }
 
 /* ----------------------------- scroll-driven reveals -----------------------

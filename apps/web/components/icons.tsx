@@ -24,6 +24,7 @@ export type IconName =
   | "volume"
   | "muted"
   | "expand"
+  | "favorite"
   | "minimize"
   | "popup"
   | "menu"
@@ -36,6 +37,7 @@ export type IconName =
   | "user";
 
 const paths: Record<IconName, React.ReactNode> = {
+  favorite: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>,
   accounts: <><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></>,
   arrow: <><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></>,
   check: <path d="m5 12 4 4L19 6"/>,

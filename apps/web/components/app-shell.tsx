@@ -3,8 +3,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { api, currentUser } from "@/lib/api";
+import { useEffect, useRef, useState } from "react";
+import { api, ApiError, currentUser } from "@/lib/api";
 import { CloudwayMark, Icon, type IconName } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { TransitionLink } from "@/components/transition-link";
@@ -17,6 +17,7 @@ const navigation: Array<{ label: string; mobileLabel: string; href: string; icon
   { label: "Downloads", mobileLabel: "Downloads", href: "/downloads", icon: "download" },
   { label: "Settings", mobileLabel: "Settings", href: "/settings", icon: "settings" },
 ];
+const mobilePaths = new Set(["/dashboard", "/library", "/files"]);
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -24,11 +25,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const [logoutError, setLogoutError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
-  const user = useQuery({ queryKey: ["me"], queryFn: currentUser });
+  const more = useRef<HTMLDialogElement>(null);
+  const user = useQuery({
+    queryKey: ["me"],
+    queryFn: currentUser,
+    retry: (count, error) => !(error instanceof ApiError && error.status === 401) && count < 2,
+  });
+  const unauthorized = user.error instanceof ApiError && user.error.status === 401;
 
   useEffect(() => {
-    if (user.isError) router.replace("/login");
-  }, [router, user.isError]);
+    if (unauthorized) router.replace("/login");
+  }, [router, unauthorized]);
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => { if (desktop.matches) more.current?.close(); };
+    desktop.addEventListener?.("change", closeOnDesktop);
+    return () => desktop.removeEventListener?.("change", closeOnDesktop);
+  }, []);
 
   async function logout() {
     setLoggingOut(true);
@@ -45,7 +60,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   if (user.isPending) return <WorkspaceLoading message="Preparing your workspace…" />;
-  if (user.isError) return <WorkspaceLoading message="Returning to sign in…" />;
+  if (unauthorized) return <WorkspaceLoading message="Returning to sign in…" />;
+  if (!user.data) return (
+    <main className="boot">
+      <div className="boot-inner">
+        <h1 className="text-xl font-semibold">Workspace unavailable</h1>
+        <p className="boot-message">Check your connection and try again.</p>
+        <button type="button" className="btn-primary mt-5" onClick={() => void user.refetch()}>
+          Try again
+        </button>
+      </div>
+    </main>
+  );
 
   const current = navigation.find((item) => item.href === pathname) ?? navigation[0]!;
   const initials =
@@ -58,6 +84,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[248px_minmax(0,1fr)]">
+      <a href="#workspace-content" className="workspace-skip-link">Skip to content</a>
       <aside
         className="shell-rail fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col border-r border-[var(--line)] p-4 lg:flex"
         aria-label="Sidebar"
@@ -125,19 +152,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <CloudwayMark />
               <span className="wordmark hidden min-[380px]:inline">Cloudway</span>
             </Link>
-            <p className="shell-title hidden lg:block" key={current.href}>{current.label}</p>
+            <p className="shell-title min-w-0 flex-1 truncate lg:flex-none" key={current.href}>{current.label}</p>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={logout} disabled={loggingOut}
-                className="btn-ghost min-h-11 px-2 text-xs lg:hidden">
-                {loggingOut ? "Signing out…" : "Sign out"}
-              </button>
-              <span className="hidden sm:inline-flex"><span className="status-pill">
-                <span className="status-dot" />
-                Connected
-              </span></span>
               <ThemeToggle />
               <span
-                className="avatar h-9 w-9"
+                className="avatar hidden h-9 w-9 lg:grid"
                 title={user.data.display_name}
               >
                 {initials}
@@ -146,14 +165,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
         {logoutError && <p className="error-banner mx-4 mt-3 lg:hidden" role="alert">{logoutError}</p>}
-        {children}
+        <div id="workspace-content" tabIndex={-1}>{children}</div>
       </div>
 
       <nav
-        className="shell-bar fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-[var(--line)] pb-[env(safe-area-inset-bottom)] lg:hidden"
+        className="shell-bar fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--line)] pb-[env(safe-area-inset-bottom)] lg:hidden"
         aria-label="Mobile navigation"
       >
-        {navigation.map((item) => (
+        {navigation.filter((item) => mobilePaths.has(item.href)).map((item) => (
           <TransitionLink
             key={item.href}
             href={item.href}
@@ -164,7 +183,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="truncate px-1">{item.mobileLabel}</span>
           </TransitionLink>
         ))}
+        <button type="button" className="tab-link" aria-haspopup="dialog" aria-controls="workspace-more"
+          data-active={!mobilePaths.has(current.href) || undefined}
+          onClick={() => more.current?.showModal()}>
+          <Icon name="menu" size={19} /><span>More</span>
+        </button>
       </nav>
+      <dialog id="workspace-more" className="workspace-more" ref={more} aria-labelledby="workspace-more-title"
+        onClick={(event) => { if (event.target === event.currentTarget) more.current?.close(); }}>
+        <section className="workspace-more-content">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="workspace-more-title" className="text-base font-semibold">Workspace menu</h2>
+            <button type="button" className="btn-ghost" aria-label="Close menu" onClick={() => more.current?.close()}>
+              <Icon name="close" size={20} />
+            </button>
+          </div>
+          <nav aria-label="More workspace pages" className="mt-2 grid gap-1">
+            {navigation.filter((item) => !mobilePaths.has(item.href)).map((item) => (
+              <Link key={item.href} href={item.href} className="nav-link"
+                aria-current={pathname === item.href ? "page" : undefined} onClick={() => more.current?.close()}>
+                <Icon name={item.icon} size={18} />{item.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="mt-3 border-t border-[var(--line)] pt-3">
+            <p className="truncate px-3 text-sm text-[var(--muted)]">{user.data.display_name}</p>
+            {logoutError && <p className="error-banner mt-2" role="alert">{logoutError}</p>}
+            <button type="button" className="nav-link w-full" onClick={logout} disabled={loggingOut}>
+              <Icon name="logout" size={18} />{loggingOut ? "Signing out…" : "Sign out"}
+            </button>
+          </div>
+        </section>
+      </dialog>
     </div>
   );
 }

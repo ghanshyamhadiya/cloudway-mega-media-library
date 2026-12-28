@@ -97,6 +97,8 @@ export default function DashboardPage() {
           <h2 className="mt-3 text-base font-semibold">Move through your workspace</h2>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <QuickLink href="/files" icon="folder" title="Browse files" copy="Search the latest index" />
+            <QuickLink href="/library" icon="media" title="Open library" copy="Find favorites and resume playback" />
+            <QuickLink href="/downloads" icon="download" title="Offline copies" copy="Review and manage saved media" />
             <QuickLink href="/accounts" icon="accounts" title="Manage accounts" copy="Connect, test, or disconnect" />
           </div>
         </div>

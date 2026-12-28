@@ -42,6 +42,8 @@ export type IndexedItem = {
   size_bytes: number | null;
   media_type: "audio" | "video" | null;
   provider_modified_at: string | null;
+  favorite?: boolean;
+  progress_percent?: number | null;
 };
 
 export type IndexedItems = { items: IndexedItem[]; total: number; total_bytes?: number };
@@ -92,6 +94,11 @@ export type CacheStatus = {
   failed: boolean;
   stalled_on_space: boolean;
   throughput_bytes_per_second: number | null;
+};
+export type CacheSummary = {
+  total_bytes: number;
+  max_bytes: number;
+  entries: (CacheStatus & { name: string })[];
 };
 export type SyncResult = {
   folders_seen: number;

@@ -617,6 +617,7 @@ export function MediaPlayer({
         });
         if (mounted.current) setSaveError(false);
         await queryClient.invalidateQueries({ queryKey: ["playback", item.id], refetchType: "none" });
+        void queryClient.invalidateQueries({ queryKey: ["library-files", "in-progress"] });
       } catch {
         if (mounted.current) setSaveError(true);
       } finally {

@@ -855,5 +855,5 @@
 @media (max-width: 600px) { .player-theater .player-optional-skip { display: none; } }
 @media (max-width: 480px) {
   .player-theater .player-optional-volume, .player-theater .player-optional-extra { display: none; }
-  .player-theater .player-glass-button { width: 40px; height: 44px; }
+  .player-theater .player-glass-button { width: 44px; height: 44px; }
 }

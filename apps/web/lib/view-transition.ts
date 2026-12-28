@@ -9,6 +9,7 @@ type ViewTransition = {
 type TransitionDocument = Document & {
   startViewTransition?: (callback: () => void) => ViewTransition;
 };
+let activeTransition: symbol | null = null;
 
 export function prefersReducedMotion() {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
@@ -32,11 +33,18 @@ export function startViewTransition(
     update();
     return Promise.resolve();
   }
+  const token = Symbol(scope);
+  const clearScope = () => {
+    if (activeTransition !== token) return;
+    activeTransition = null;
+    delete doc.documentElement.dataset.viewTransition;
+  };
   try {
     // The scope tells CSS which animation to run. During a shared-element morph
     // the page-level crossfade is suppressed, otherwise the whole library would
     // dip while one tile expands.
     doc.documentElement.dataset.viewTransition = scope;
+    activeTransition = token;
     const transition = doc.startViewTransition(() => flushSync(update));
     // `ready` rejects with InvalidStateError whenever the browser skips the
     // animation — a second transition starting, a duplicate
@@ -45,13 +53,11 @@ export function startViewTransition(
     // the console even though the update itself succeeded.
     transition.ready.catch(() => undefined);
     transition.updateCallbackDone.catch(() => undefined);
-    return transition.finished.catch(() => undefined).finally(() => {
-      delete doc.documentElement.dataset.viewTransition;
-    });
+    return transition.finished.catch(() => undefined).finally(clearScope);
   } catch {
     // A transition already running (or an unsupported edge case) must never
     // cost the user the actual state change.
-    delete doc.documentElement.dataset.viewTransition;
+    clearScope();
     update();
     return Promise.resolve();
   }

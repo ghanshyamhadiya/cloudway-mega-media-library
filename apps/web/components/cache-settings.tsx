@@ -1,10 +1,8 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type CacheStatus } from "@/lib/api";
+import { api, type CacheSummary } from "@/lib/api";
 import { formatSize } from "@/lib/format";
-
-type CacheSummary = { total_bytes: number; max_bytes: number; entries: CacheStatus[] };
 
 export function CacheSettings() {
   const client = useQueryClient();

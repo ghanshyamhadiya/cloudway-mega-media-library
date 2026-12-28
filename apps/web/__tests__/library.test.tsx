@@ -202,14 +202,14 @@ describe("LibraryPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "List view" }));
     expect(container.querySelector('[data-layout="list"]')).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Videos" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "2 per row view" }));
+    fireEvent.click(screen.getByRole("button", { name: "Large tiles view" }));
     expect(container.querySelector('[data-layout="compact"]')).toBeInTheDocument();
     expect(window.localStorage.getItem("cloudway-library-layout")).toBe("compact");
     unmount();
     renderPage();
-    expect(screen.getByRole("button", { name: "2 per row view" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "4 per row view" }));
-    expect(screen.getByRole("button", { name: "4 per row view" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Large tiles view" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Grid view" }));
+    expect(screen.getByRole("button", { name: "Grid view" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("sorts the combined results on the server", async () => {

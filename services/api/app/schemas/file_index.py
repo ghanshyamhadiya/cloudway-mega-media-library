@@ -18,6 +18,8 @@ class IndexedItemResponse(BaseModel):
     size_bytes: int | None
     media_type: str | None
     provider_modified_at: datetime | None
+    favorite: bool = False
+    progress_percent: int | None = None
 
 
 class IndexedItemsResponse(BaseModel):

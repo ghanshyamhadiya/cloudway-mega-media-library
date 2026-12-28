@@ -50,19 +50,17 @@ export default function SettingsPage() {
       <section className="panel mt-4 p-5 sm:p-8">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 max-w-2xl">
-            <p className="eyebrow">Local configuration</p>
-            <h2 className="mt-3 text-base font-semibold">Development environment</h2>
+            <h2 className="text-base font-semibold">Accounts and offline media</h2>
             <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-              Cloudway uses the configured frontend API base URL and secure browser credentials for requests. Provider
-              services and application secrets remain server-side; this interface does not display or edit them.
+              Manage connected accounts and sync schedules, or review individual copies saved on the server.
             </p>
           </div>
           <div className="flex w-full shrink-0 flex-col gap-2 min-[420px]:flex-row lg:w-auto lg:flex-col">
             <Link href="/accounts" className="btn-secondary">
               Manage accounts <Icon name="accounts" size={18} />
             </Link>
-            <Link href="/files" className="btn-primary">
-              Open file index <Icon name="arrow" size={18} />
+            <Link href="/downloads" className="btn-primary">
+              Manage offline copies <Icon name="arrow" size={18} />
             </Link>
           </div>
         </div>

@@ -14,7 +14,8 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import StreamingResponse
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import contains_eager, selectinload
 
@@ -22,6 +23,7 @@ from app.api.deps import CurrentUser, Db, Providers, require_csrf
 from app.core.config import get_settings
 from app.db.session import AsyncSessionFactory
 from app.models.cloud_account import CloudAccount, CloudCredential
+from app.models.favorite import Favorite
 from app.models.file_index import File, FileThumbnail, Folder
 from app.models.media import FileMediaDiagnostic, FileSubtitleCache, PlaybackProgress
 from app.models.user import User
@@ -39,6 +41,7 @@ from app.providers.base import (
 from app.providers.factory import ProviderFactory
 from app.schemas.file_index import IndexedItemResponse, IndexedItemsResponse, SyncResponse
 from app.schemas.media import (
+    CachedFileSummary,
     CachePrefetchRequest,
     CacheStatusResponse,
     CacheSummaryResponse,
@@ -355,6 +358,7 @@ async def list_items(
     offset: int,
     sort: Literal["name", "newest"] = "name",
     search_accounts: bool = False,
+    collection: Literal["all", "favorites", "in-progress"] = "all",
 ) -> IndexedItemsResponse:
     account_ids = [account.id for account in accounts]
     if not account_ids:
@@ -394,9 +398,21 @@ async def list_items(
         file_query = file_query.where(File.parent_folder_id == folder_id)
     if media_type:
         file_query = file_query.where(File.media_type == media_type)
+    if collection == "favorites":
+        file_query = file_query.where(
+            select(Favorite.file_id)
+            .where(Favorite.file_id == File.id, Favorite.user_id == user_id)
+            .exists()
+        )
+    if collection == "in-progress":
+        file_query = file_query.join(PlaybackProgress, PlaybackProgress.file_id == File.id).where(
+            PlaybackProgress.user_id == user_id,
+            PlaybackProgress.completed.is_(False),
+            PlaybackProgress.position_ms > 0,
+        )
     folder_count = (
         (await db.scalar(select(func.count()).select_from(folder_query.subquery())) or 0)
-        if kind != "file" and media_type is None
+        if kind != "file" and media_type is None and collection == "all"
         else 0
     )
     file_count = (
@@ -423,24 +439,47 @@ async def list_items(
     files: list[File] = []
     remaining = limit - len(folders)
     if remaining > 0 and file_count:
-        ordering = (
-            (File.provider_modified_at.desc().nulls_last(), File.id)
-            if sort == "newest"
-            else (func.lower(File.name), File.id)
-        )
+        if sort == "name":
+            file_query = file_query.order_by(func.lower(File.name), File.id)
+        elif collection == "in-progress":
+            file_query = file_query.order_by(PlaybackProgress.updated_at.desc(), File.id)
+        else:
+            file_query = file_query.order_by(File.provider_modified_at.desc().nulls_last(), File.id)
         files = list(
             (
-                await db.execute(
-                    file_query.order_by(*ordering)
-                    .offset(max(0, offset - folder_count))
-                    .limit(remaining)
-                )
+                await db.execute(file_query.offset(max(0, offset - folder_count)).limit(remaining))
             ).scalars()
         )
-    combined: list[File | Folder] = [*folders, *files]
     account_map = {account.id: account for account in accounts}
+    items = [item_response(folder, account_map[folder.account_id]) for folder in folders]
+    favorite_ids: set[uuid.UUID] = set()
+    progress_by_file: dict[uuid.UUID, int] = {}
+    if files:
+        file_ids = [file.id for file in files]
+        favorite_ids = set(
+            await db.scalars(
+                select(Favorite.file_id).where(
+                    Favorite.user_id == user_id, Favorite.file_id.in_(file_ids)
+                )
+            )
+        )
+        if collection == "in-progress":
+            for progress in await db.scalars(
+                select(PlaybackProgress).where(
+                    PlaybackProgress.user_id == user_id, PlaybackProgress.file_id.in_(file_ids)
+                )
+            ):
+                if progress.duration_ms > 0:
+                    progress_by_file[progress.file_id] = min(
+                        100, 100 * progress.position_ms // progress.duration_ms
+                    )
+    for file in files:
+        item = item_response(file, account_map[file.account_id])
+        item.favorite = file.id in favorite_ids
+        item.progress_percent = progress_by_file.get(file.id)
+        items.append(item)
     return IndexedItemsResponse(
-        items=[item_response(item, account_map[item.account_id]) for item in combined],
+        items=items,
         total=folder_count + file_count,
         total_bytes=total_bytes,
     )
@@ -487,6 +526,7 @@ async def files_list(
     offset: int = Query(default=0, ge=0),
     sort: Literal["name", "newest"] = "name",
     search_accounts: bool = False,
+    collection: Literal["all", "favorites", "in-progress"] = "all",
 ) -> IndexedItemsResponse:
     if account_id is not None and account_ids is not None:
         raise HTTPException(422, "account_id and account_ids cannot be combined")
@@ -527,7 +567,40 @@ async def files_list(
         offset=offset,
         sort=sort,
         search_accounts=search_accounts,
+        collection=collection,
     )
+
+
+@router.put("/files/{file_id}/favorite", status_code=204)
+async def add_favorite(
+    file_id: uuid.UUID, user: CurrentUser, db: Db, _: Annotated[None, Depends(require_csrf)]
+) -> Response:
+    user_id = user.id
+    await owned_file(db, user_id, file_id)
+    key = (user_id, file_id)
+    if await db.get(Favorite, key) is None:
+        db.add(Favorite(user_id=user_id, file_id=file_id))
+        try:
+            await db.commit()
+        except IntegrityError as exc:
+            await db.rollback()
+            if await db.get(Favorite, key) is None:
+                raise HTTPException(
+                    409, "File changed. Refresh the library and try again."
+                ) from exc
+    return Response(status_code=204)
+
+
+@router.delete("/files/{file_id}/favorite", status_code=204)
+async def remove_favorite(
+    file_id: uuid.UUID, user: CurrentUser, db: Db, _: Annotated[None, Depends(require_csrf)]
+) -> Response:
+    await owned_file(db, user.id, file_id)
+    await db.execute(
+        delete(Favorite).where(Favorite.user_id == user.id, Favorite.file_id == file_id)
+    )
+    await db.commit()
+    return Response(status_code=204)
 
 
 @router.get("/folders/{folder_id}/children", response_model=IndexedItemsResponse)
@@ -1899,7 +1972,12 @@ async def owned_cached_files(db: AsyncSession, user_id: uuid.UUID) -> list[File]
 @router.get("/cache", response_model=CacheSummaryResponse)
 async def get_cache_summary(user: CurrentUser, db: Db) -> CacheSummaryResponse:
     files = await owned_cached_files(db, user.id)
-    entries = [cache_status(file.id, file.size_bytes, file.account_id) for file in files]
+    entries = [
+        CachedFileSummary(
+            name=file.name, **cache_status(file.id, file.size_bytes, file.account_id).model_dump()
+        )
+        for file in files
+    ]
     return CacheSummaryResponse(
         total_bytes=sum(entry.disk_bytes for entry in entries),
         max_bytes=get_media_cache().max_bytes,
