@@ -1,4 +1,4 @@
-FROM debian:12-slim
+FROM debian:13-slim
 
 ARG MEGACMD_DEB_URL=https://mega.nz/linux/repo/Debian_12/amd64/megacmd-Debian_12_amd64.deb
 
